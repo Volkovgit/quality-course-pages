@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1100" height="302" viewBox="0 0 1100 302" font-family="Segoe UI,Arial,sans-serif"><rect width="1100" height="302" fill="#15132c"/>
+<text x="141" y="53" text-anchor="middle" fill="#ffdb59" font-size="21" font-weight="600">Теневой запуск</text>
+<rect x="35.0" y="81.0" width="210" height="50" rx="9" stroke="#f5f3ff" stroke-width="1.7" fill="#211e3b"/>
+<text x="140" y="113" text-anchor="middle" fill="#f5f3ff" font-size="20" font-weight="600">Запрос поиска</text>
+<path d="M247 102 L457.2486714420854 54.21621103588968" stroke="#80c1ff" stroke-width="4" /><path d="M467 52 L456.0297553723461 48.85298032903665 L458.4675875118248 59.57944174274271 Z" fill="#80c1ff"/>
+<path d="M247 110 L457.091698319557 138.64886795266688" stroke="#62edba" stroke-width="3" stroke-dasharray="7 6"/><path d="M467 140 L457.8348209455902 133.19930202842323 L456.3485756935238 144.09843387691052 Z" fill="#62edba"/>
+<text x="363" y="153" text-anchor="middle" fill="#62edba" font-size="18" font-weight="600">Копия</text>
+<rect x="472.0" y="30.0" width="180" height="44" rx="9" stroke="#80c1ff" stroke-width="1.7" fill="#211e3b"/>
+<text x="562" y="59" text-anchor="middle" fill="#80c1ff" font-size="20" font-weight="600">А</text>
+<rect x="472.0" y="118.0" width="180" height="44" rx="9" stroke="#62edba" stroke-width="1.7" fill="#211e3b"/>
+<text x="562" y="147" text-anchor="middle" fill="#62edba" font-size="20" font-weight="600">Б</text>
+<path d="M654 52 L769.0 52.0" stroke="#80c1ff" stroke-width="4" /><path d="M779 52 L769.0 46.5 L769.0 57.5 Z" fill="#80c1ff"/>
+<path d="M654 140 L769.0 140.0" stroke="#62edba" stroke-width="3" stroke-dasharray="7 6"/><path d="M779 140 L769.0 134.5 L769.0 145.5 Z" fill="#62edba"/>
+<rect x="783.5" y="29.0" width="277" height="46" rx="9" stroke="#80c1ff" stroke-width="1.7" fill="#211e3b"/>
+<text x="922" y="59" text-anchor="middle" fill="#80c1ff" font-size="20" font-weight="600">Ответ пользователю</text>
+<rect x="783.5" y="117.0" width="277" height="46" rx="9" stroke="#62edba" stroke-width="1.7" fill="#211e3b"/>
+<text x="922" y="147" text-anchor="middle" fill="#62edba" font-size="20" font-weight="600">Анализ результата</text>
+<path d="M20 178 L1080 178" stroke="#544e71" stroke-width="1.4"/>
+<text x="140" y="217" text-anchor="middle" fill="#ffdb59" font-size="21" font-weight="600">Флаг функции</text>
+<text x="140" y="249" text-anchor="middle" fill="#62edba" font-size="19" font-weight="600">Одна версия Б</text>
+<rect x="301.0" y="213.0" width="222" height="50" rx="9" stroke="#f5f3ff" stroke-width="1.7" fill="#211e3b"/>
+<text x="412" y="245" text-anchor="middle" fill="#f5f3ff" font-size="20" font-weight="600">Кто ищет курс?</text>
+<path d="M524 238 L789.0551438029945 210.04873028986603" stroke="#c8c1de" stroke-width="2.6" /><path d="M799 209 L788.4783421435682 204.57905938151305 L789.6319454624208 215.518401198219 Z" fill="#c8c1de"/>
+<text x="660" y="202" text-anchor="middle" fill="#c8c1de" font-size="17" font-weight="600">Студент</text>
+<rect x="806.5" y="187.5" width="265" height="43" rx="9" stroke="#c8c1de" stroke-width="1.7" fill="#211e3b"/>
+<text x="939" y="216" text-anchor="middle" fill="#c8c1de" font-size="20" font-weight="600">Прежний поиск</text>
+<path d="M524 238 L789.05897823392 266.91552489824585" stroke="#62edba" stroke-width="2.6" /><path d="M799 268 L789.6554395398848 261.4479629269019 L788.4625169279552 272.3830868695898 Z" fill="#62edba"/>
+<text x="660" y="284" text-anchor="middle" fill="#62edba" font-size="17" font-weight="600">Преподаватель</text>
+<rect x="806.5" y="246.5" width="265" height="43" rx="9" stroke="#62edba" stroke-width="1.7" fill="#211e3b"/>
+<text x="939" y="275" text-anchor="middle" fill="#62edba" font-size="20" font-weight="600">Новый поиск</text>
+</svg>

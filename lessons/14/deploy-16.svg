@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1100" height="278" viewBox="0 0 1100 278" font-family="Segoe UI,Arial,sans-serif"><rect width="1100" height="278" fill="#15132c"/>
+<rect x="23.0" y="114.0" width="186" height="50" rx="9" stroke="#f5f3ff" stroke-width="1.7" fill="#211e3b"/>
+<text x="116" y="146" text-anchor="middle" fill="#f5f3ff" font-size="20" font-weight="600">Запросы</text>
+<path d="M210 139 L298.0 139.0" stroke="#ffdb59" stroke-width="5" /><path d="M309 139 L298.0 132.95 L298.0 145.05 Z" fill="#ffdb59"/>
+<rect x="312.0" y="106.5" width="200" height="65" rx="9" stroke="#ffdb59" stroke-width="1.7" fill="#211e3b"/>
+<text x="412" y="146" text-anchor="middle" fill="#ffdb59" font-size="20" font-weight="600">Балансировщик</text>
+<path d="M513 139 L707.9861488857753 45.330183378402076" stroke="#80c1ff" stroke-width="3" /><path d="M717 41 L705.6045480276541 40.37256526557847 L710.3677497438964 50.28780149122568 Z" fill="#80c1ff"/>
+<rect x="722.0" y="18.0" width="192" height="46" rx="9" stroke="#80c1ff" stroke-width="1.7" fill="#211e3b"/>
+<text x="818" y="48" text-anchor="middle" fill="#80c1ff" font-size="20" font-weight="600">Экземпляр 1</text>
+<rect x="947.5" y="18.0" width="75" height="46" rx="9" stroke="#80c1ff" stroke-width="1.7" fill="#211e3b"/>
+<text x="985" y="48" text-anchor="middle" fill="#80c1ff" font-size="20" font-weight="600">А</text>
+<path d="M513 139 L707.1283260126278 107.59688843913374" stroke="#80c1ff" stroke-width="3" /><path d="M717 106 L706.2500373711042 102.16746774607903 L708.0066146541513 113.02630913218844 Z" fill="#80c1ff"/>
+<rect x="722.0" y="83.0" width="192" height="46" rx="9" stroke="#80c1ff" stroke-width="1.7" fill="#211e3b"/>
+<text x="818" y="113" text-anchor="middle" fill="#80c1ff" font-size="20" font-weight="600">Экземпляр 2</text>
+<rect x="947.5" y="83.0" width="75" height="46" rx="9" stroke="#80c1ff" stroke-width="1.7" fill="#211e3b"/>
+<text x="985" y="113" text-anchor="middle" fill="#80c1ff" font-size="20" font-weight="600">А</text>
+<path d="M513 139 L707.1208047361177 169.4503223115479" stroke="#80c1ff" stroke-width="3" /><path d="M717 171 L707.9731274647664 164.01676491641265 L706.2684820074691 174.88387970668313 Z" fill="#80c1ff"/>
+<rect x="722.0" y="148.0" width="192" height="46" rx="9" stroke="#80c1ff" stroke-width="1.7" fill="#211e3b"/>
+<text x="818" y="178" text-anchor="middle" fill="#80c1ff" font-size="20" font-weight="600">Экземпляр 3</text>
+<rect x="947.5" y="148.0" width="75" height="46" rx="9" stroke="#80c1ff" stroke-width="1.7" fill="#211e3b"/>
+<text x="985" y="178" text-anchor="middle" fill="#80c1ff" font-size="20" font-weight="600">А</text>
+<path d="M513 139 L707.968941391053 231.70582017123598" stroke="#80c1ff" stroke-width="3" /><path d="M717 236 L710.3307402968733 226.73873793631512 L705.6071424852328 236.67290240615685 Z" fill="#80c1ff"/>
+<rect x="722.0" y="213.0" width="192" height="46" rx="9" stroke="#80c1ff" stroke-width="1.7" fill="#211e3b"/>
+<text x="818" y="243" text-anchor="middle" fill="#80c1ff" font-size="20" font-weight="600">Экземпляр 4</text>
+<rect x="947.5" y="213.0" width="75" height="46" rx="9" stroke="#80c1ff" stroke-width="1.7" fill="#211e3b"/>
+<text x="985" y="243" text-anchor="middle" fill="#80c1ff" font-size="20" font-weight="600">А</text>
+</svg>

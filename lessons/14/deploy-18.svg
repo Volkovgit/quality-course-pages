@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1100" height="300" viewBox="0 0 1100 300" font-family="Segoe UI,Arial,sans-serif"><rect width="1100" height="300" fill="#15132c"/>
+<text x="185" y="31" text-anchor="middle" fill="#ffdb59" font-size="21" font-weight="600">1. Подготовка</text>
+<rect x="100.0" y="59.0" width="170" height="42" rx="9" stroke="#f5f3ff" stroke-width="1.7" fill="#211e3b"/>
+<text x="185" y="87" text-anchor="middle" fill="#f5f3ff" font-size="20" font-weight="600">Запросы</text>
+<path d="M185 102 L112.18183742185873 163.27381973038717" stroke="#80c1ff" stroke-width="6" /><path d="M103 171 L116.43123657014578 168.32383031240948 L107.93243827357168 158.22380914836486 Z" fill="#80c1ff"/>
+<rect x="34.5" y="175.0" width="137" height="54" rx="9" stroke="#80c1ff" stroke-width="1.7" fill="#211e3b"/>
+<text x="103" y="209" text-anchor="middle" fill="#80c1ff" font-size="24" font-weight="600">А</text>
+<text x="103" y="263" text-anchor="middle" fill="#80c1ff" font-size="20" font-weight="600">100%</text>
+<rect x="198.5" y="175.0" width="137" height="54" rx="9" stroke="#62edba" stroke-width="1.7" fill="#211e3b"/>
+<text x="267" y="209" text-anchor="middle" fill="#62edba" font-size="24" font-weight="600">Б</text>
+<text x="267" y="263" text-anchor="middle" fill="#c8c1de" font-size="20" font-weight="600">Проверка</text>
+<text x="550" y="31" text-anchor="middle" fill="#ffdb59" font-size="21" font-weight="600">2. Переключение</text>
+<path d="M368 16 L368 284" stroke="#544e71" stroke-width="1.4"/>
+<rect x="465.0" y="59.0" width="170" height="42" rx="9" stroke="#f5f3ff" stroke-width="1.7" fill="#211e3b"/>
+<text x="550" y="87" text-anchor="middle" fill="#f5f3ff" font-size="20" font-weight="600">Запросы</text>
+<rect x="399.5" y="175.0" width="137" height="54" rx="9" stroke="#80c1ff" stroke-width="1.7" fill="#211e3b"/>
+<text x="468" y="209" text-anchor="middle" fill="#80c1ff" font-size="24" font-weight="600">А</text>
+<text x="468" y="263" text-anchor="middle" fill="#c8c1de" font-size="20" font-weight="600">0%</text>
+<path d="M550 102 L622.8181625781413 163.27381973038717" stroke="#62edba" stroke-width="6" /><path d="M632 171 L627.0675617264283 158.22380914836486 L618.5687634298542 168.32383031240948 Z" fill="#62edba"/>
+<rect x="563.5" y="175.0" width="137" height="54" rx="9" stroke="#62edba" stroke-width="1.7" fill="#211e3b"/>
+<text x="632" y="209" text-anchor="middle" fill="#62edba" font-size="24" font-weight="600">Б</text>
+<text x="632" y="263" text-anchor="middle" fill="#62edba" font-size="20" font-weight="600">100%</text>
+<text x="915" y="31" text-anchor="middle" fill="#ffdb59" font-size="21" font-weight="600">3. Возврат при сбое</text>
+<path d="M733 16 L733 284" stroke="#544e71" stroke-width="1.4"/>
+<rect x="830.0" y="59.0" width="170" height="42" rx="9" stroke="#f5f3ff" stroke-width="1.7" fill="#211e3b"/>
+<text x="915" y="87" text-anchor="middle" fill="#f5f3ff" font-size="20" font-weight="600">Запросы</text>
+<path d="M915 102 L842.1818374218587 163.27381973038717" stroke="#80c1ff" stroke-width="6" /><path d="M833 171 L846.4312365701458 168.32383031240948 L837.9324382735717 158.22380914836486 Z" fill="#80c1ff"/>
+<rect x="764.5" y="175.0" width="137" height="54" rx="9" stroke="#80c1ff" stroke-width="1.7" fill="#211e3b"/>
+<text x="833" y="209" text-anchor="middle" fill="#80c1ff" font-size="24" font-weight="600">А</text>
+<text x="833" y="263" text-anchor="middle" fill="#80c1ff" font-size="20" font-weight="600">100%</text>
+<rect x="928.5" y="175.0" width="137" height="54" rx="9" stroke="#62edba" stroke-width="1.7" fill="#211e3b"/>
+<text x="997" y="209" text-anchor="middle" fill="#62edba" font-size="24" font-weight="600">Б</text>
+<text x="997" y="263" text-anchor="middle" fill="#c8c1de" font-size="20" font-weight="600">0%</text>
+</svg>
