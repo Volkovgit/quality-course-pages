@@ -1,0 +1,337 @@
+<!DOCTYPE html>
+<html lang="ru" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Два ответа HTTP 200 — сколько файлов?</title>
+<style>
+:root {
+  color-scheme: light;
+  --bg: #f2f4f7; --panel: #ffffff; --text: #1c2430; --muted: #5b6675;
+  --border: #d7dce3; --accent: #2f6fed; --accent-contrast: #ffffff; --code-bg: #eef1f5;
+  --ok-bg: #e6f6e9; --ok-border: #2e9e57; --ok-text: #1d6e3b;
+  --err-bg: #fdeaea; --err-border: #cf4b43; --err-text: #a03a34;
+}
+html[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #12161d; --panel: #1a2029; --text: #e8ecf2; --muted: #9aa5b4;
+  --border: #2b333f; --accent: #5c9bff; --accent-contrast: #0d1420; --code-bg: #232a35;
+  --ok-bg: #17301f; --ok-border: #3ba763; --ok-text: #8fd6a4;
+  --err-bg: #341c1c; --err-border: #c25850; --err-text: #eba9a4;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html, body { height: 100%; }
+body {
+  margin: 0; background: var(--bg); color: var(--text);
+  font: 16px/1.6 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  display: flex; flex-direction: column;
+}
+.topbar {
+  display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
+  padding: 10px 16px; background: var(--panel); border-bottom: 1px solid var(--border);
+}
+.topbar .spacer { flex: 1; }
+.topbar .hint { color: var(--muted); font-size: 0.9em; }
+button {
+  font: inherit; padding: 8px 16px; border-radius: 8px;
+  border: 1px solid var(--border); background: var(--panel); color: var(--text); cursor: pointer;
+}
+button:disabled { opacity: 0.45; cursor: default; }
+button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+input[type="radio"] { accent-color: var(--accent); }
+#counter { color: var(--muted); font-variant-numeric: tabular-nums; }
+#slide-area { flex: 1; overflow: auto; padding: 24px; }
+.slide {
+  max-width: 960px; margin: 0 auto; background: var(--panel);
+  border: 1px solid var(--border); border-radius: 12px; padding: 28px 32px; min-height: 60vh;
+}
+.slide:focus { outline: none; }
+.slide h1 { margin: 0 0 16px; font-size: 1.7em; line-height: 1.3; }
+.slide p { margin: 0 0 12px; white-space: pre-wrap; overflow-wrap: break-word; }
+.slide pre {
+  margin: 0 0 12px; padding: 12px 14px; background: var(--code-bg);
+  border: 1px solid var(--border); border-radius: 8px; overflow: auto;
+}
+.slide pre code {
+  font-family: ui-monospace, SFMono-Regular, Consolas, "Courier New", monospace;
+  font-size: 0.95em; white-space: pre;
+}
+.quiz {
+  border: 1px solid var(--border); border-radius: 10px; background: var(--bg);
+  padding: 14px 16px; margin: 0 0 12px;
+}
+.quiz-question { font-weight: 600; margin: 0 0 8px; }
+.quiz-option {
+  display: flex; align-items: flex-start; gap: 8px;
+  padding: 6px 8px; border-radius: 6px; cursor: pointer;
+}
+.quiz-option.is-correct { background: var(--ok-bg); outline: 1px solid var(--ok-border); }
+.quiz-option.is-wrong { background: var(--err-bg); outline: 1px solid var(--err-border); }
+.quiz-actions { display: flex; gap: 8px; margin-top: 10px; }
+.quiz-result { margin: 10px 0 0; padding: 10px 12px; border-radius: 8px; background: var(--code-bg); }
+.quiz-result.hint { color: var(--muted); }
+.quiz-result.correct { background: var(--ok-bg); border: 1px solid var(--ok-border); color: var(--ok-text); }
+.quiz-result.wrong { background: var(--err-bg); border: 1px solid var(--err-border); color: var(--err-text); }
+.no-slides { text-align: center; color: var(--muted); margin-top: 40px; }
+@media (max-width: 640px) {
+  #slide-area { padding: 12px; }
+  .slide { padding: 18px 16px; border-radius: 10px; min-height: 40vh; }
+  .topbar { padding: 8px 10px; gap: 8px; }
+  .topbar .hint { display: none; }
+  button { padding: 7px 12px; }
+}
+</style>
+</head>
+<body>
+<header class="topbar" id="nav">
+  <button type="button" id="btn-prev">Назад</button>
+  <button type="button" id="btn-next">Далее</button>
+  <span id="counter"></span>
+  <span class="spacer"></span>
+  <span class="hint">Стрелки ← → переключают слайды</span>
+</header>
+<main id="slide-area">
+  <section class="slide" tabindex="-1">
+<h1>Два ответа HTTP 200 — сколько файлов?</h1>
+<p>Локальный прогон «Конспекта». Два вызова POST /api/build в чистом окружении; между ними клиент сохраняет черновик.</p>
+<p>До сохранения: HTTP 200, ok:false, «Черновик ещё не сохранён. Перед сборкой сохраните его кнопкой „Сохранить черновик“».</p>
+<p>После сохранения: HTTP 200, ok:true, output/presentation.html, файл найден.</p>
+<p>Итог: ответов HTTP 200 — 2 из 2, готовых файлов — 1 из 2.</p>
+<p>Транспортный успех 200 не равен успешному результату. Это реальный контракт server.js: бизнес-ошибка сборки возвращает 200 с ok:false, а последняя удачная сборка не затирается. Для SLI важен результат — файл, который читается.</p>
+  </section>
+  <section class="slide" tabindex="-1">
+<h1>SLI — это успешный результат, а не 2xx</h1>
+<p>SLI (Service Level Indicator) — доля допустимых запросов сборки, которые завершились за ≤ 3 секунды с HTTP 200, ok:true и файлом, который читается через GET /output/presentation.html (slideCount ≥ 1).</p>
+<p>Допустимые — запросы с сохранённым черновиком. Ожидаемый отказ rejected (нет черновика) исключается из знаменателя; потеря черновика по вине хранения — нет. Одного поля ok недостаточно: нужна проверка чтения результата.</p>
+<p>SLO (цель команды) — не менее 99,9% за скользящие 30 дней. SLA — договор с клиентом; в учебном продукте его нет. Событие result_opened (пользователь открыл результат) — отдельный продуктовый сигнал, в серверный SLI не входит.</p>
+    <div class="quiz" data-quiz="0">
+      <p class="quiz-question">Запрос сборки вернул HTTP 200 и ok:true за 3,5 с, файл читается. Входит ли он в числитель SLI «рабочая ссылка за 3 с»?</p>
+      <label class="quiz-option"><input type="radio" name="quiz-0" value="0"> <span>Да: HTTP 200 и ok:true достаточно</span></label>
+      <label class="quiz-option"><input type="radio" name="quiz-0" value="1"> <span>Да: главное — файл существует</span></label>
+      <label class="quiz-option"><input type="radio" name="quiz-0" value="2"> <span>Нет: превышен порог 3 с, это плохое событие SLI</span></label>
+      <label class="quiz-option"><input type="radio" name="quiz-0" value="3"> <span>Нет: такие запросы исключаются из знаменателя</span></label>
+      <div class="quiz-actions">
+        <button type="button" class="quiz-check">Проверить</button>
+        <button type="button" class="quiz-reset" hidden>Сбросить</button>
+      </div>
+      <p class="quiz-result" hidden></p>
+    </div>
+  </section>
+  <section class="slide" tabindex="-1">
+<h1>Наблюдаемость: три сигнала и профили</h1>
+<p>Три стабильных сигнала OpenTelemetry — метрики, журналы и трассы (есть также baggage). OpenTelemetry Profiles — alpha/development, не стабильный четвёртый сигнал; профиль CPU — отдельный инструмент диагностики.</p>
+<p>Коллектор принимает, обрабатывает и передаёт телеметрию в хранилища: метрики — в Prometheus, журналы — в Loki или Elasticsearch, трассы — в Tempo. В Kibana журналы фильтруют языком KQL, в Loki — LogQL.</p>
+<p>Типы метрик: счётчик только растёт, gauge показывает текущее значение, гистограмма хранит распределение. Серия — имя метрики плюс значения меток: 5 операций × 4 исхода × 3 версии = 60 серий, а request_id в метке даёт до миллиона серий; идентификатор — в журнал или трассу.</p>
+    <div class="quiz" data-quiz="1">
+      <p class="quiz-question">Какой набор верно описывает статус сигналов OpenTelemetry на конец 2026 года?</p>
+      <label class="quiz-option"><input type="radio" name="quiz-1" value="0"> <span>Метрики, журналы и трассы стабильны; профили — alpha/development</span></label>
+      <label class="quiz-option"><input type="radio" name="quiz-1" value="1"> <span>Метрики, журналы, трассы и профили — все стабильны</span></label>
+      <label class="quiz-option"><input type="radio" name="quiz-1" value="2"> <span>Стабильны только трассы; метрики и журналы — experimental</span></label>
+      <label class="quiz-option"><input type="radio" name="quiz-1" value="3"> <span>Метрики и профили стабильны; журналы — alpha</span></label>
+      <div class="quiz-actions">
+        <button type="button" class="quiz-check">Проверить</button>
+        <button type="button" class="quiz-reset" hidden>Сбросить</button>
+      </div>
+      <p class="quiz-result" hidden></p>
+    </div>
+  </section>
+  <section class="slide" tabindex="-1">
+<h1>PromQL: доля ошибок ещё не SLI</h1>
+<p>Счётчик build_total с метками operation, version, outcome (success, rejected, error) и гистограмма build_duration_seconds. Запрос ниже считает долю ошибок среди допустимых попыток, ожидаемый rejected в знаменатель не входит.</p>
+<pre><code>100 * sum(rate(build_total{outcome="error"}[5m]))
+    / sum(rate(build_total{outcome!="rejected"}[5m]))</code></pre>
+<p>Но это ещё не SLI: успешная сборка дольше 3 с и ok:true без читаемого файла попадут в числитель как «не ошибка». Для SLI нужен счётчик build_good_total, который растёт только при HTTP 200, ok:true, читаемом файле и длительности ≤ 3 с; тогда SLI = build_good_total / build_admissible_total, при необходимости с разрезом by (version).</p>
+  </section>
+  <section class="slide" tabindex="-1">
+<h1>Почему 2 секунды: трасса 2 100 мс, лог, профиль</h1>
+<p>Учебная трасса сборки: 2 100 мс = разбор 80 мс + запись 1 970 мс + ответ 50 мс. Внутри записи ожидание пула 1 840 мс и сама запись 130 мс. При этом CPU 35%, пул занят 20 из 20, 48 запросов ждут соединение. Профиль процессора показывает, что узкое место не CPU, а ожидание хранилища; журнал по trace_id подтверждает тайм-аут 2 000 мс и повтор.</p>
+<p>Квантили: в отдельном примере 1 000 запросов, 960 по 200 мс и 40 по 8 с. Среднее 0,512 с; p95 — 200 мс; p99 — 8 с; доля дольше 3 с — 40 из 1 000, то есть 4%. Это 40 медленных запросов, а не 39 ошибок: не путайте выборки. p95 скрывает хвост, поэтому смотрим p99 и долю медленных.</p>
+<p>Четыре золотых сигнала Google SRE: трафик, ошибки, задержка (успехи и отказы отдельно) и насыщение. RED описывает запросы (частота, ошибки, длительность), USE — ресурсы (использование, насыщение, ошибки).</p>
+  </section>
+  <section class="slide" tabindex="-1">
+<h1>Канарейка v2.3: 10% и доля ошибок 3,9%</h1>
+<p>Вчера 10% допустимых запросов сборки направляли на v2.3 (канарейка), 90% — на v2.2. За последние 2 часа доля ответов 5xx у v2.3 составила 3,9% — это выше порога остановки.</p>
+<p>Правило остановки: если доля 5xx у v2.3 ≥ 1% за 2 часа, новые запросы перестают направлять в v2.3: флаг переводит долю с 10% на 0%, весь поток идёт на v2.2. Флаг срабатывает за ≤ 2 минуты, полный откат кода дольше.</p>
+<p>Условия расширения: только после исправления и повторной проверки. Нужны отсутствие новых дублей, SLI v2.3 ≥ 99,9% и 5xx &lt; 1% на сопоставимом потоке, p95 ≤ 1 с и достаточно попыток (не менее 299 на версию, чтобы уверенно заметить частоту 1%). Сначала 1%, затем 10%.</p>
+  </section>
+  <section class="slide" tabindex="-1">
+<h1>Окно 5 минут: 10 000 запросов и burn rate</h1>
+<p>Отдельное пиковое пятиминутное окно: 10 000 допустимых запросов, из них 9 000 у v2.2 и 1 000 у v2.3 (канарейка 10%). Это 0,5% месячного объёма 2 000 000 запросов; не путайте окна и базы.</p>
+<p>v2.2: 8 997 хороших из 9 000 — 99,97%, 3 плохих. v2.3: 961 из 1 000 — 96,1%, 39 плохих. Весь сервис: 9 958 из 10 000 — 99,58%, 42 плохих.</p>
+<p>При SLO 99,9% допустимая доля ошибок 0,1%. Burn rate — во сколько раз быстрее планового темпа тратится бюджет: v2.2 — 0,033% / 0,1% = 0,33× (здорова), v2.3 — 3,9% / 0,1% = 39×, сервис — 0,42% / 0,1% = 4,2×. v2.2 на 99,7% была бы ниже цели 99,9%.</p>
+    <div class="quiz" data-quiz="2">
+      <p class="quiz-question">В пятиминутном окне v2.2 дала 3 плохих из 9 000 (99,97%), v2.3 — 39 из 1 000 (96,1%). Какой burn rate у всего сервиса при SLO 99,9%?</p>
+      <label class="quiz-option"><input type="radio" name="quiz-2" value="0"> <span>0,42×</span></label>
+      <label class="quiz-option"><input type="radio" name="quiz-2" value="1"> <span>39×</span></label>
+      <label class="quiz-option"><input type="radio" name="quiz-2" value="2"> <span>0,33×</span></label>
+      <label class="quiz-option"><input type="radio" name="quiz-2" value="3"> <span>4,2×</span></label>
+      <div class="quiz-actions">
+        <button type="button" class="quiz-check">Проверить</button>
+        <button type="button" class="quiz-reset" hidden>Сбросить</button>
+      </div>
+      <p class="quiz-result" hidden></p>
+    </div>
+  </section>
+  <section class="slide" tabindex="-1">
+<h1>Бюджет ошибок и две базы месяца</h1>
+<p>При SLO 99,9% бюджет ошибок — 0,1% допустимых запросов за 30 дней. При 2 000 000 запросов бюджет равен 2 000 плохих событий; 42 плохих в пятиминутном окне тратят 2,1% бюджета.</p>
+<p>Для бюджета по времени базу месяца подписываем явно. Средний месяц — 730 часов = 43 800 минут (365 суток / 12): 99% даёт 438 минут, 99,9% — 43,8, 99,99% — 4,38 минуты. Для 30 суток = 43 200 минут это 432, 43,2 и 4,32 минуты. Базы не смешиваем; долю успешных запросов нельзя напрямую переводить в минуты простоя.</p>
+<p>Для часового окна порог burn rate — 14,4× (2% бюджета за 1 час), не 14×.</p>
+<p>Политика исчерпания (учебная): приостановить рискованные релизы, приоритет — надёжности; это не запрет изменений.</p>
+    <div class="quiz" data-quiz="3">
+      <p class="quiz-question">Сколько минут простоя допускает SLO 99,9% для среднего месяца 730 часов?</p>
+      <label class="quiz-option"><input type="radio" name="quiz-3" value="0"> <span>43,2 минуты</span></label>
+      <label class="quiz-option"><input type="radio" name="quiz-3" value="1"> <span>43,8 минуты</span></label>
+      <label class="quiz-option"><input type="radio" name="quiz-3" value="2"> <span>4,38 минуты</span></label>
+      <label class="quiz-option"><input type="radio" name="quiz-3" value="3"> <span>438 минут</span></label>
+      <div class="quiz-actions">
+        <button type="button" class="quiz-check">Проверить</button>
+        <button type="button" class="quiz-reset" hidden>Сбросить</button>
+      </div>
+      <p class="quiz-result" hidden></p>
+    </div>
+  </section>
+  <section class="slide" tabindex="-1">
+<h1>Продуктовые метрики: удержание и потеря событий</h1>
+<p>Удержание зависит от определения события и знаменателя. Из 200 авторов, впервые открывших результат на прошлой неделе, 86 вернулись к работе с новой презентацией — 43%. Если считать просто зашедших, будет 140 из 200 = 70%. Это разные вопросы.</p>
+<p>После выпуска доля открытий упала с 68% до 51%: 17 процентных пунктов, или 25% относительно. Успешных сборок столько же, зато команда обновила библиотеку аналитики. Сначала проверяем, не потерялись ли события: схема события, блокировки отправки, задержка доставки; сверяем с независимым источником — сколько уникальных ссылок запрошено у сервера и сколько браузеров прислали событие. Ответ 200 на загрузку файла не доказывает, что пользователь увидел результат.</p>
+  </section>
+  <section class="slide" tabindex="-1">
+<h1>Экономика задержки: учебная модель</h1>
+<p>Учебная модель: представим, что сборка платная, цена 100 ₽, переменные затраты 20 ₽ на каждую попытку. К реальному бесплатному «Конспекту» это не относится; оплаты условны.</p>
+<p>Обычный поток: 100 попыток → 100 файлов → 100 оплат; выручка 10 000 ₽, маржинальный доход 8 000 ₽, себестоимость оплаты 20 ₽.</p>
+<p>Половина без черновика: 100 → 50 → 50; 5 000 ₽, 3 000 ₽, себестоимость 40 ₽.</p>
+<p>Задержка +300 мс: 100 → 100 → 60 оплат (40% клиентов уходят); 6 000 ₽, 4 000 ₽, себестоимость 33,33 ₽.</p>
+<p>Вывод: медленный ответ может не ломать серверный SLI, но терять оплаты; продуктовые и серверные метрики смотрим вместе.</p>
+  </section>
+  <section class="slide" tabindex="-1">
+<h1>Доступность: клавиатурная проверка в эксплуатации</h1>
+<p>Клавиатурная проверка — часть эксплуатационной готовности: пользователь должен пройти задачу без мыши. Проверяем достижимость элементов (2.1.1 Keyboard, A), отсутствие ловушки фокуса (2.1.2 No Keyboard Trap, A), порядок фокуса (2.4.3, A), видимый фокус (2.4.7, AA), перекрытие фокуса (2.4.11, AA, новое в 2.2), размер целей (2.5.8, AA, новое в 2.2 — минимум 24×24 CSS px; 44×44 — уровень AAA 2.5.5, не AA) и одиночные шорткаты (2.1.4, A — например, клавиша O в нашей презентации).</p>
+<p>Ловушка фокуса в записи: Tab возвращает фокус из ссылки в поле — это 2.1.1 и 2.1.2 одновременно.</p>
+<p>Граница вывода: клавиатурная проба не устанавливает полное соответствие WCAG 2.2; скринридеры, alt-тексты, контраст, масштаб и жесты не проверены. Полный тренажёр — в занятии 13.</p>
+  </section>
+  <section class="slide" tabindex="-1">
+<h1>Инцидент: 7 порций и решение о восстановлении</h1>
+<p>Симуляция: команды по 4–5 человек, 13 минут в тренажёре «Дежурный и владелец сервиса» (t16-on-call). Данные выдаются 7 порциями по запросу: метрики, логи, трасса и инфраструктура, дубли, жалобы, изменения и риски, досье до выпуска. Перед запросом следующей порции команда называет гипотезу.</p>
+<p>Ключевое решение: остановить поток v2.3 флагом (10% → 0%, ≤ 2 мин) или сделать полный откат. В усложнённом варианте вместе с v2.3 применена необратимая миграция: v2.2 с новой схемой работает, а полный откат требует восстановления базы из снимка — около 45 минут и потери 2 часов записей. Правильно — флаг: он сохраняет данные и прекращает новые ошибки; «не откатывать миграцию» не значит «ничего не делать».</p>
+<p>Старые 7 дублей переключение не удаляет.</p>
+  </section>
+  <section class="slide" tabindex="-1">
+<h1>Отчёт из пяти полей и blameless-разбор</h1>
+<p>Отчёт об инциденте — пять полей: что случилось (наблюдаемые факты и время); влияние (кого затронуло, сколько запросов и дублей); причина (подтверждённая или гипотеза с недостающими данными); действия (что сделано, что предложено, владелец, срок и способ проверки); ограничения (что не доказано и каких данных нет).</p>
+<p>Пример: что случилось — 3,9% ответов 5xx у v2.3 за 2 часа, 7 дублей; влияние — 10% канарейки и пользователи с дублями; причина — тайм-аут чтения и повтор без ключа идемпотентности (гипотеза: связь не доказана для всех 7); действия — флаг, идемпотентность и тест повтора, алерт на pool.wait; ограничения — нет данных после переключения, восстановление не подтверждено.</p>
+<p>Blameless: разбираем условия и решения, а не вину людей; владельцев действий называть можно и нужно.</p>
+  </section>
+  <section class="slide" tabindex="-1">
+<h1>Итоговое заключение: 6 разделов и ссылки на entry.id</h1>
+<p>Заключение на 1–2 страницы по досье курса содержит шесть разделов: версия — продукт, сборка или коммит, дата, неизвестное отмечаем; требования — ожидаемые результаты, безопасность, нефункциональные ограничения; доказательства — ссылки на записи досье по их entry.id, с условиями и статусом (реальный прогон, учебные данные, план); ограничения — что не проверяли и чего нельзя заключить; остаточные риски — что может пойти не так и кого затронет; рекомендация — продолжить, ограничить или приостановить, с условиями следующего решения.</p>
+<p>В заключении — не менее 6 ссылок на entry.id: утверждение без записи досье — мнение. У записи final (занятие 16) — непустые evidenceRefs. Не сводите всё к одному «баллу качества»; различайте «проверено», «требование выполнено» и «данных недостаточно».</p>
+  </section>
+  <section class="slide" tabindex="-1">
+<h1>Взаимная проверка и сдача досье</h1>
+<p>Пары меняются заключениями и проверяют по четырём вопросам: какая запись досье (entry.id) подтверждает каждый вывод; указаны ли ограничения и риски из-за недостающих данных; какие условия нужны перед следующим решением; достаточно ли доказательств для рекомендации — если нет, каких данных не хватает.</p>
+<p>Проверяющий называет один конкретный пробел и предлагает исправление; автор отвечает, что исправит.</p>
+<p>Критерии оценки заключения: связь с требованиями; обоснованность методов; воспроизводимость (версия, условия, способ повторения); корректность выводов; ясность решения.</p>
+<p>Сдача досье: записи по всем занятиям 1–16 (на каждом занятии минимум одна запись); для допуска — не менее 12 собственных записей own; given-default — не более 4 и не на занятиях 14 и 16; записи занятий 14 и 16 — только own. Сдаются JSON quality-dossier-&lt;alias&gt;.json и Markdown-сводка; пропуски помечаются, выдуманные результаты запрещены.</p>
+  </section>
+  <section class="slide" tabindex="-1">
+<h1>Практика: два тренажёра и досье</h1>
+<p>Практика 1, 13 минут: флагманский тренажёр «Дежурный и владелец сервиса» (t16-on-call, /trainers/index.html#/trainer/t16-on-call). Выберите SLI, посчитайте бюджет, плохие события и burn rate, примите решение о сдерживании, назовите гипотезу по трассе и логам, соберите критерий восстановления и отчёт из пяти полей. Экспортируйте JSON и строку досье.</p>
+<p>Практика 2, 6 минут: короткий тренажёр «Итоговое заключение по досье» (t16-final-report, /trainers/index.html#/trainer/t16-final-report) — соберите краткое заключение по шести разделам со ссылками на entry.id и проверьте себя по критериям.</p>
+<p>Дома: полный текст заключения на 1–2 страницы по своему досье, финализация досье и сдача JSON и Markdown-сводки преподавателю; записи 14 и 16 — только own. Для пропустивших — базовые режимы обоих тренажёров и записи занятий 1–15.</p>
+<p></p>
+  </section>
+</main>
+<script type="application/json" id="quiz-data">[{"correctIndex":2,"options":["Да: HTTP 200 и ok:true достаточно","Да: главное — файл существует","Нет: превышен порог 3 с, это плохое событие SLI","Нет: такие запросы исключаются из знаменателя"],"explanation":"SLI требует одновременно HTTP 200, ok:true, читаемый файл и длительность не более 3 с."},{"correctIndex":0,"options":["Метрики, журналы и трассы стабильны; профили — alpha/development","Метрики, журналы, трассы и профили — все стабильны","Стабильны только трассы; метрики и журналы — experimental","Метрики и профили стабильны; журналы — alpha"],"explanation":"Profiles в OpenTelemetry имеют статус Alpha; три зрелых сигнала — метрики, журналы, трассы."},{"correctIndex":3,"options":["0,42×","39×","0,33×","4,2×"],"explanation":"42 плохих из 10 000 = 0,42%; делим на 0,1% — получаем 4,2×."},{"correctIndex":1,"options":["43,2 минуты","43,8 минуты","4,38 минуты","438 минут"],"explanation":"Средний месяц 730 ч = 43 800 мин; 0,1% = 43,8 мин. Для 30 суток (43 200 мин) было бы 43,2 мин."}]</script>
+<script>
+(function () {
+  'use strict';
+  var slides = Array.prototype.slice.call(document.querySelectorAll('.slide'));
+  var area = document.getElementById('slide-area');
+  var counter = document.getElementById('counter');
+  var prevBtn = document.getElementById('btn-prev');
+  var nextBtn = document.getElementById('btn-next');
+  var nav = document.getElementById('nav');
+  var current = 0;
+
+  function show(i) {
+    if (slides.length === 0) { return; }
+    current = Math.max(0, Math.min(slides.length - 1, i));
+    slides.forEach(function (s, idx) { s.hidden = idx !== current; });
+    counter.textContent = (current + 1) + ' / ' + slides.length;
+    prevBtn.disabled = current === 0;
+    nextBtn.disabled = current === slides.length - 1;
+    if (area) { area.scrollTop = 0; }
+  }
+
+  prevBtn.addEventListener('click', function () { show(current - 1); slides[current].focus({ preventScroll: true }); });
+  nextBtn.addEventListener('click', function () { show(current + 1); slides[current].focus({ preventScroll: true }); });
+
+  // Стрелки переключают слайды, но не перехватывают ввод в полях, кнопках и квизах.
+  document.addEventListener('keydown', function (e) {
+    if (e.altKey || e.ctrlKey || e.metaKey) { return; }
+    if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') { return; }
+    var t = e.target;
+    if (t && typeof t.closest === 'function' && t.closest('input, textarea, select, button, .quiz')) { return; }
+    e.preventDefault();
+    show(e.key === 'ArrowLeft' ? current - 1 : current + 1);
+  });
+
+  var quizDataEl = document.getElementById('quiz-data');
+  var quizzes = [];
+  if (quizDataEl) {
+    try { quizzes = JSON.parse(quizDataEl.textContent) || []; } catch (err) { quizzes = []; }
+  }
+  quizzes.forEach(function (q, qi) {
+    var root = document.querySelector('[data-quiz="' + qi + '"]');
+    if (!root) { return; }
+    var radios = Array.prototype.slice.call(root.querySelectorAll('input[type="radio"]'));
+    var labels = Array.prototype.slice.call(root.querySelectorAll('.quiz-option'));
+    var checkBtn = root.querySelector('.quiz-check');
+    var resetBtn = root.querySelector('.quiz-reset');
+    var result = root.querySelector('.quiz-result');
+    if (!checkBtn || !resetBtn || !result || radios.length === 0) { return; }
+    checkBtn.addEventListener('click', function () {
+      var chosen = -1;
+      for (var i = 0; i < radios.length; i += 1) { if (radios[i].checked) { chosen = i; break; } }
+      result.className = 'quiz-result';
+      result.hidden = false;
+      if (chosen === -1) {
+        result.classList.add('hint');
+        result.textContent = 'Выберите вариант и нажмите «Проверить».';
+        return;
+      }
+      radios.forEach(function (r) { r.disabled = true; });
+      labels[q.correctIndex].classList.add('is-correct');
+      var ok = chosen === q.correctIndex;
+      if (!ok) { labels[chosen].classList.add('is-wrong'); }
+      result.classList.add(ok ? 'correct' : 'wrong');
+      result.textContent = (ok ? 'Верно. ' : 'Неверно. ') + 'Правильный ответ: ' + q.options[q.correctIndex] + (q.explanation ? ' — ' + q.explanation : '');
+      checkBtn.disabled = true;
+      resetBtn.hidden = false;
+    });
+    resetBtn.addEventListener('click', function () {
+      radios.forEach(function (r) { r.checked = false; r.disabled = false; });
+      labels.forEach(function (l) { l.classList.remove('is-correct'); l.classList.remove('is-wrong'); });
+      result.className = 'quiz-result';
+      result.hidden = true;
+      result.textContent = '';
+      checkBtn.disabled = false;
+      resetBtn.hidden = true;
+    });
+  });
+
+  if (slides.length === 0) {
+    nav.hidden = true;
+    var msg = document.createElement('p');
+    msg.className = 'no-slides';
+    msg.textContent = 'Нет слайдов';
+    if (area) { area.appendChild(msg); }
+  } else {
+    show(0);
+  }
+})();
+</script>
+</body>
+</html>

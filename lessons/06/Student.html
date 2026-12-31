@@ -1,0 +1,413 @@
+<!DOCTYPE html>
+<html lang="ru" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Занятие 6. Управление требованиями, трассировка и изменения</title>
+<style>
+:root {
+  color-scheme: light;
+  --bg: #f2f4f7; --panel: #ffffff; --text: #1c2430; --muted: #5b6675;
+  --border: #d7dce3; --accent: #2f6fed; --accent-contrast: #ffffff; --code-bg: #eef1f5;
+  --ok-bg: #e6f6e9; --ok-border: #2e9e57; --ok-text: #1d6e3b;
+  --err-bg: #fdeaea; --err-border: #cf4b43; --err-text: #a03a34;
+}
+html[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #12161d; --panel: #1a2029; --text: #e8ecf2; --muted: #9aa5b4;
+  --border: #2b333f; --accent: #5c9bff; --accent-contrast: #0d1420; --code-bg: #232a35;
+  --ok-bg: #17301f; --ok-border: #3ba763; --ok-text: #8fd6a4;
+  --err-bg: #341c1c; --err-border: #c25850; --err-text: #eba9a4;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html, body { height: 100%; }
+body {
+  margin: 0; background: var(--bg); color: var(--text);
+  font: 16px/1.6 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  display: flex; flex-direction: column;
+}
+.topbar {
+  display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
+  padding: 10px 16px; background: var(--panel); border-bottom: 1px solid var(--border);
+}
+.topbar .spacer { flex: 1; }
+.topbar .hint { color: var(--muted); font-size: 0.9em; }
+button {
+  font: inherit; padding: 8px 16px; border-radius: 8px;
+  border: 1px solid var(--border); background: var(--panel); color: var(--text); cursor: pointer;
+}
+button:disabled { opacity: 0.45; cursor: default; }
+button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+input[type="radio"] { accent-color: var(--accent); }
+#counter { color: var(--muted); font-variant-numeric: tabular-nums; }
+#slide-area { flex: 1; overflow: auto; padding: 24px; }
+.slide {
+  max-width: 960px; margin: 0 auto; background: var(--panel);
+  border: 1px solid var(--border); border-radius: 12px; padding: 28px 32px; min-height: 60vh;
+}
+.slide:focus { outline: none; }
+.slide h1 { margin: 0 0 16px; font-size: 1.7em; line-height: 1.3; }
+.slide p { margin: 0 0 12px; white-space: pre-wrap; overflow-wrap: break-word; }
+.slide pre {
+  margin: 0 0 12px; padding: 12px 14px; background: var(--code-bg);
+  border: 1px solid var(--border); border-radius: 8px; overflow: auto;
+}
+.slide pre code {
+  font-family: ui-monospace, SFMono-Regular, Consolas, "Courier New", monospace;
+  font-size: 0.95em; white-space: pre;
+}
+.quiz {
+  border: 1px solid var(--border); border-radius: 10px; background: var(--bg);
+  padding: 14px 16px; margin: 0 0 12px;
+}
+.quiz-question { font-weight: 600; margin: 0 0 8px; }
+.quiz-option {
+  display: flex; align-items: flex-start; gap: 8px;
+  padding: 6px 8px; border-radius: 6px; cursor: pointer;
+}
+.quiz-option.is-correct { background: var(--ok-bg); outline: 1px solid var(--ok-border); }
+.quiz-option.is-wrong { background: var(--err-bg); outline: 1px solid var(--err-border); }
+.quiz-actions { display: flex; gap: 8px; margin-top: 10px; }
+.quiz-result { margin: 10px 0 0; padding: 10px 12px; border-radius: 8px; background: var(--code-bg); }
+.quiz-result.hint { color: var(--muted); }
+.quiz-result.correct { background: var(--ok-bg); border: 1px solid var(--ok-border); color: var(--ok-text); }
+.quiz-result.wrong { background: var(--err-bg); border: 1px solid var(--err-border); color: var(--err-text); }
+.no-slides { text-align: center; color: var(--muted); margin-top: 40px; }
+@media (max-width: 640px) {
+  #slide-area { padding: 12px; }
+  .slide { padding: 18px 16px; border-radius: 10px; min-height: 40vh; }
+  .topbar { padding: 8px 10px; gap: 8px; }
+  .topbar .hint { display: none; }
+  button { padding: 7px 12px; }
+}
+</style>
+</head>
+<body>
+<header class="topbar" id="nav">
+  <button type="button" id="btn-prev">Назад</button>
+  <button type="button" id="btn-next">Далее</button>
+  <span id="counter"></span>
+  <span class="spacer"></span>
+  <span class="hint">Стрелки ← → переключают слайды</span>
+</header>
+<main id="slide-area">
+  <section class="slide" tabindex="-1">
+<h1>Занятие 6. Управление требованиями, трассировка и изменения</h1>
+<p></p>
+<p>Вход: на занятии 5 вы научились отличать хорошее требование от плохого. Но требования живут во времени: их согласуют, версионируют, реализуют, проверяют и меняют. Сегодня — как не потерять связь между требованием, задачей, тестом, сборкой и дефектом.</p>
+<p></p>
+<p>После занятия вы сможете:</p>
+<p>• вести требование по одному набору из 8 состояний и 3 веток;</p>
+<p>• оформлять запрос на изменение (CR) и оценивать влияние по чек-листу;</p>
+<p>• объяснять, кто решает: владелец продукта, мини-CCB или CCB;</p>
+<p>• строить RTM по правилу «подтверждено = нужный тест прошёл на нужной сборке и дал нужный результат»;</p>
+<p>• находить разрывы и фантомные связи.</p>
+<p></p>
+<p>Сквозной продукт — движок курсов «Конспект → HTML-презентация»; прогоны, дефекты и CR — учебная модель, а не отчёт реального CI.</p>
+<p></p>
+  </section>
+  <section class="slide" tabindex="-1">
+<p></p>
+<h1>Зачем управлять требованиями</h1>
+<p></p>
+<p>Симптомы «требовательного хаоса»: у одного требования три версии в разных файлах; непонятно, почему оно появилось; тест проверяет не то; «мы это не заказывали»; перед релизом никто не может сказать, что реально подтверждено.</p>
+<p></p>
+<p>Мини-кейс. Заказчик: «Я этого не заказывал». Аналитик: «Это было в переписке». Разработчик: «Я сделал по задаче». Тестировщик: «Тест зелёный». Что проверяем: есть ли у требования источник, версия, связь с задачей и тестом и на какой сборке тест прогонялся.</p>
+<p></p>
+<p>Цена позднего изменения — эвристика, а не закон: по Boehm и Basili (2001) исправление после выпуска может стоить до ~100× дороже, для малых систем — порядка 5:1. Это довод за раннюю проверку и управляемые изменения, а не точная смета.</p>
+<p></p>
+<p>Вывод: управление требованиями — способ в любой момент ответить, почему, что именно, на какой версии и чем подтверждено.</p>
+<p></p>
+  </section>
+  <section class="slide" tabindex="-1">
+<p></p>
+<h1>Жизненный цикл: 8 состояний и 3 ветки</h1>
+<p></p>
+<p>Один канонический набор (учебная модель для курса, одна на всех):</p>
+<p>Предложено → Проанализировано → Согласовано → Спланировано → Реализуется → Реализовано → Проверено → Закрыто.</p>
+<p>Ветки: Отклонено (не берём), Отложено (вернёмся позже), Заменено (новая версия или другое требование).</p>
+<p></p>
+<p>Что подтверждает переход: Предложено — есть текст и источник; Проанализировано — проверены свойства и влияние; Согласовано — решение зафиксировано; Спланировано — есть задача и версия/baseline; Реализуется — есть PR или работа; Реализовано — есть в сборке-кандидате; Проверено — нужные тесты прошли на этой сборке и открытых блокеров нет; Закрыто — результат принят заказчиком или релизом.</p>
+<p></p>
+<p>Статус требования производный: он следует из задач, тестов, прогонов и дефектов, а не копирует статус одной задачи в трекере.</p>
+<p></p>
+  </section>
+  <section class="slide" tabindex="-1">
+<p></p>
+<h1>Версия, baseline, атрибуты и RACI</h1>
+<p></p>
+<p>История правок — журнал «кто, когда и зачем изменил». Версия требования — зафиксированное состояние: P1 v1, после CR-08 — P1 v2. Baseline — согласованный срез версий требований, с которым сравнивают изменения и сборки.</p>
+<p></p>
+<p>Минимальные атрибуты: ID, версия, источник, приоритет, обоснование, владелец, метод проверки, связанные риски.</p>
+<p></p>
+<p>RACI — кто что делает: R (Responsible) делает, A (Accountable) отвечает за результат, C (Consulted) даёт обязательный совет, I (Informed) получает информацию. Пример для CR: аналитик — R, владелец продукта — A, архитектор и тестирование — C, поддержка — I.</p>
+<p></p>
+<p>Проверка: у каждого требования в RTM есть версия и источник; иначе при изменении контракта непонятно, что именно затронуто.</p>
+<p></p>
+  </section>
+  <section class="slide" tabindex="-1">
+<p></p>
+<h1>Изменения: CR и семь шагов</h1>
+<p></p>
+<p>Запрос на изменение (Change Request, CR) — не сообщение в чате, а карточка с полями: ID; автор и дата; зачем (проблема и польза); текущее и желаемое поведение; затрагиваемые требования и версии; срочность; предлагаемое решение; кто и когда решил.</p>
+<p></p>
+<p>Семь шагов: 1) зарегистрировать CR; 2) понять причину и цель; 3) оценить влияние (impact analysis); 4) выбрать вариант и класс изменения; 5) принять решение и зафиксировать обоснование; 6) обновить требования, версии, RTM, тесты и документацию; 7) проверить результат и закрыть CR.</p>
+<p></p>
+<p>Природу изменения называем честно: corrective — исправление ошибки, adaptive — адаптация к новой среде, perfective — улучшение. Это виды сопровождения (ISO/IEC 14764), а не классы риска.</p>
+<p></p>
+<p>Класс риска — учебная политика: A — обычное (решает владелец продукта с командой), B — заметное (владелец продукта + тимлид + тестирование), C — контрактное, архитектурное или бюджетное (CCB).</p>
+<p></p>
+  </section>
+  <section class="slide" tabindex="-1">
+<p></p>
+<h1>Impact analysis: десять вопросов до решения</h1>
+<p></p>
+<p>Оценка влияния отвечает не «сколько часов», а «что ещё сломается». Чек-лист:</p>
+<p>• Требования: какие пункты и версии меняются, какие конфликтуют?</p>
+<p>• Код и компоненты: какие модули, API, интерфейсы?</p>
+<p>• Тесты: что обновить, добавить, перепроверить?</p>
+<p>• Данные: нужны ли миграция и обратная совместимость форматов?</p>
+<p>• Внешние контракты и клиенты: это breaking change? нужна версия или период поддержки?</p>
+<p>• Безопасность и приватность: не появляются ли новые права, данные, утечки?</p>
+<p>• Производительность и стоимость инфраструктуры: что вырастет?</p>
+<p>• Документация, обучение, поддержка: что изменится для людей?</p>
+<p>• Другие команды и зависимости: кого предупредить?</p>
+<p>• План отката и мониторинг: как поймём, что стало хуже, и как вернуть?</p>
+<p></p>
+<p>Результат — impact set: список артефактов и решений с оценкой и условиями; его прикладывают к CR и используют при обновлении RTM.</p>
+<p></p>
+  </section>
+  <section class="slide" tabindex="-1">
+<p></p>
+<h1>CCB и Agile: кто на самом деле решает</h1>
+<p></p>
+<p>CCB (change control board, комитет по контролю изменений) — согласовательный орган для существенных изменений. В него входят владелец продукта или заказчик, архитектор или тимлид, тестирование, эксплуатация, при необходимости безопасность и юрист. CCB не «согласует всё»: он решает по классу C и фиксирует обоснование, условия, ответственного и срок; срочные изменения идут по аварийному пути с разбором после.</p>
+<p></p>
+<p>В Agile отдельного CCB может не быть: бэклог — единый упорядоченный источник работы, refinement уточняет пункты, а в спринте объём может уточняться и пересматриваться с владельцем продукта (Product Owner, PO; Scrum Guide 2020). Дисциплина остаётся: оценка влияния, версия требования, критерии приёмки, прозрачность.</p>
+<p></p>
+<p>Практическое правило: PO решает «что и в каком порядке» в пределах цели спринта; класс B — PO с тимлидом и тестированием; класс C — CCB или стейкхолдеры.</p>
+<p></p>
+  </section>
+  <section class="slide" tabindex="-1">
+<p></p>
+<h1>Проверьте себя: изменение и решение</h1>
+<p></p>
+<p>Владелец продукта просит заменить код ответа API сборки: HTTP 200 → 422 для всех ошибок. Это меняет поведение для клиентов и ломает два автотеста. Команда — 7 человек, внешних потребителей API пока нет.</p>
+<p></p>
+    <div class="quiz" data-quiz="0">
+      <p class="quiz-question">Какой минимально достаточный контур решения и что обязательно сделать раньше?</p>
+      <label class="quiz-option"><input type="radio" name="quiz-0" value="0"> <span>Решает только владелец продукта в чате; impact analysis не нужен — команда маленькая</span></label>
+      <label class="quiz-option"><input type="radio" name="quiz-0" value="1"> <span>Impact analysis, решение владельца продукта вместе с тимлидом и тестированием, обновление тестов и документации; при внешних клиентах — вопрос к CCB</span></label>
+      <label class="quiz-option"><input type="radio" name="quiz-0" value="2"> <span>Немедленно вынести на CCB с заседанием раз в неделю: команда сама решать не может</span></label>
+      <label class="quiz-option"><input type="radio" name="quiz-0" value="3"> <span>Достаточно поменять код и тесты; документацию обновит поддержка позже</span></label>
+      <div class="quiz-actions">
+        <button type="button" class="quiz-check">Проверить</button>
+        <button type="button" class="quiz-reset" hidden>Сбросить</button>
+      </div>
+      <p class="quiz-result" hidden></p>
+    </div>
+
+  </section>
+  <section class="slide" tabindex="-1">
+<p></p>
+<h1>RTM: три направления и десять колонок</h1>
+<p></p>
+<p>Матрица прослеживаемости (RTM) связывает требования с задачами, тестами, сборками и дефектами. Три направления: прямое (требование → артефакты), обратное (артефакт → требование, ловит сирот), двунаправленное (оба; основа impact analysis).</p>
+<p></p>
+<p>Рабочие колонки RTM: 1) ID и версия требования; 2) формулировка и критерий приёмки; 3) источник; 4) приоритет; 5) задача, PR и коммит; 6) тесты; 7) сборка; 8) результат прогона; 9) дефекты; 10) статус доказательства.</p>
+<p></p>
+<p>Главное правило: покрыто — значит нужная проверка выполнена на нужной сборке и дала ожидаемый результат; иначе статус not_run (прогона нет) или planned (проверка ещё не сделана). Наличие строки или тест-кейса в трекере ничего не доказывает.</p>
+<p></p>
+<p>Связь создаётся в момент создания артефакта — в PR, коммите, аннотации теста, а не восстанавливается постфактум в Excel.</p>
+<p></p>
+  </section>
+  <section class="slide" tabindex="-1">
+<p></p>
+<h1>Доказательства: от «тест есть» до «подтверждено»</h1>
+<p></p>
+<p>Четыре разных состояния, которые часто путают: 1) тест написан и связан; 2) тест прошёл на сборке X; 3) требование подтверждено — все нужные проверки прошли на кандидатной сборке и дали ожидаемый результат, открытых блокирующих дефектов нет; 4) связь фантомная — ID указан, а теста, кода или прогона с таким ID не существует.</p>
+<p></p>
+<p>Статусы требования в RTM (те же, что в досье): passed — подтверждено; failed — есть провал или открытый блокер; not_run — доказательства на нужной версии нет (старый pass на другой сборке не считается); planned — проверка запланирована; inconclusive — данных недостаточно.</p>
+<p></p>
+<p>Пример: T-02 упал на 2.2.1 и прошёл на 2.3.0, дефект закрыт — R3 подтверждено. T-05 прошёл на 2.2.1, но на 2.3.0 не запускался — P1 не проверено на версии, даже если в RTM стоит «покрыто».</p>
+<p></p>
+  </section>
+  <section class="slide" tabindex="-1">
+<p></p>
+<h1>Разрывы и фантомы: где зелёный врёт</h1>
+<p></p>
+<p>Пять типов разрывов: 1) требование без теста — дефект не поймает регрессия; 2) тест без требования — проверяется не то; 3) требование без задачи — никто не реализует; 4) задача без требования — работа без основания; 5) открытый дефект при статусе «проверено» — статус сломан.</p>
+<p></p>
+<p>Фантом: в RTM указан ID, которого нет в репозитории или CI; тест с чужим ID; устаревшая связь.</p>
+<p></p>
+<p>Риск — последствие и вероятность: «дефект скидки уйдёт в релиз: тест не проверяет границу 1000 ₽; вероятность высокая, цена — возвраты», а не «нет теста».</p>
+<p></p>
+    <div class="quiz" data-quiz="1">
+      <p class="quiz-question">В RTM у R4 стоит «покрыто T-09», но T-09 проверяет иконку в шапке, а не экранирование. Что это?</p>
+      <label class="quiz-option"><input type="radio" name="quiz-1" value="0"> <span>Подтверждено: тест зелёный</span></label>
+      <label class="quiz-option"><input type="radio" name="quiz-1" value="1"> <span>Не проверено на версии: нет прогона</span></label>
+      <label class="quiz-option"><input type="radio" name="quiz-1" value="2"> <span>Плановое покрытие: добавят позже</span></label>
+      <label class="quiz-option"><input type="radio" name="quiz-1" value="3"> <span>Ложная связь и неверный оракул: тест проверяет другое свойство</span></label>
+      <div class="quiz-actions">
+        <button type="button" class="quiz-check">Проверить</button>
+        <button type="button" class="quiz-reset" hidden>Сбросить</button>
+      </div>
+      <p class="quiz-result" hidden></p>
+    </div>
+
+  </section>
+  <section class="slide" tabindex="-1">
+<p></p>
+<h1>Кейс: RTM сборки 2.3.0 движка курсов</h1>
+<p></p>
+<p>Кандидат — 2.3.0, предыдущая — 2.2.1, baseline 2.3. Требования: R1 (заголовок «# »), R3 v2 (LF/CRLF и пустой документ), R4 (экранирование &amp;, &lt;, &gt;), P1 (ошибка сборки не затирает прошлую сборку), P2 (черновик сохраняется надёжно), S3 (повторная публикация; проектная модель S1–S5).</p>
+<p></p>
+<p>Результаты на 2.3.0: R1 — T-01 pass; R3 — T-02 pass (на 2.2.1 был fail), T-03 pass; R4 — T-04 pass; P1 — T-05 нет прогона (был pass на 2.2.1), T-06 fail, DEF-02 открыт (блокер); P2 — T-07 pass; S3 — T-08 написан, но в набор 2.3.0 не включён. Сироты: T-09 (иконка, pass) и DEF-03 (minor).</p>
+<p></p>
+<p>Итог: подтверждено 4 из 6; P1 — провал и блокер; S3 — не проверено на версии. Вердикт: не выпускать; условие — закрыть DEF-02 и прогнать T-05, T-06, T-08 на 2.3.0.</p>
+<p></p>
+<p>Перенос на «поликлинику»: SMS-подтверждение без прогона не даёт «покрыто» родителю BR-01; TASK-04 — задача без требования.</p>
+<p></p>
+  </section>
+  <section class="slide" tabindex="-1">
+<p></p>
+<h1>CR-08: смена контракта 200 → 422</h1>
+<p></p>
+<p>CR-08: сделать ошибку сборки явной. POST /api/build и /api/preview при ошибке сборки возвращают HTTP 422 с JSON {ok:false, error, line}; при отсутствующем или повреждённом черновике — тоже 422; интерфейс показывает сообщение с номером строки и не открывает предпросмотр.</p>
+<p></p>
+<p>Затронуты P1 (контракт ошибки сборки) и P2 (тоже отдаёт 200 с ok:false для missing/corrupted); R1, R3, R4, S3 не затронуты.</p>
+<p></p>
+<p>Impact set: код — /api/build, /api/preview, клиентский fetch, экран предпросмотра, README/API; тесты — обновить T-05 и T-07, перепроверить T-06, добавить 422 + line, 422 для missing/corrupted и e2e; сначала закрыть DEF-02; совместимость — внешние клиенты ждут 200, нужно версионное решение; документация и release notes. Решение: принять после фикса DEF-02, согласуют владелец продукта и тимлид (класс B); при внешних клиентах — CCB.</p>
+<p></p>
+  </section>
+  <section class="slide" tabindex="-1">
+<p></p>
+<h1>Инструменты, RTM-as-code и AI-трассировка</h1>
+<p></p>
+<p>Выбирайте инструмент по потребности:</p>
+<p>• Трекер и Git/CI: GitHub Issues и PR с «Closes #…», обязательные проверки; GitLab Requirements (Ultimate) отмечает Satisfied по CI-отчёту requirements.json (passed/failed по IID).</p>
+<p>• RM-системы для baseline и аудита: IBM DOORS Next, Siemens Polarion, Jama Connect, PTC Codebeamer; PTC также продаёт Windchill.</p>
+<p>• RTM-as-code: требования и связи в Markdown/YAML, ревью через PR, матрица генерируется в CI (StrictDoc). Jira и Confluence дают шаблон RTM и список по JQL, но не двумерную матрицу.</p>
+<p>• Atlassian с 17.08.2026 использует метаданные и in-app данные для AI-функций; дефолты зависят от плана (сверка 31.12.2026).</p>
+<p></p>
+<p>AI предлагает связи и тесты, но связь подтверждается только артефактом и прогоном: фантомный ID, тест с чужим ID, AI-тест, повторяющий ошибку AI-кода, — риски, которые проверяет человек. Фиксируйте происхождение: модель, промпт, коммит, ревьюер.</p>
+<p></p>
+  </section>
+  <section class="slide" tabindex="-1">
+<p></p>
+<h1>Итоги, досье и домашнее задание</h1>
+<p></p>
+<p>Итоги: 1) у требования один жизненный цикл и версии; 2) изменение идёт через CR, impact analysis и явное решение (PO, мини-CCB или CCB); 3) RTM показывает доказательства: тест прошёл на нужной сборке и дал нужный результат; 4) зелёный статус без прогона на версии — ложное доказательство.</p>
+<p></p>
+<p>Запись в досье: тип requirement; «P1: ошибка сборки не затирает прошлую сборку, сборка 2.3.0»; метод — RTM и impact analysis CR-08; результат — 4 из 6 подтверждено, P1 — блокер, S3 — нет прогона; ограничение — учебная модель, реальный CI не запускался; решение — hold до фикса DEF-02 и прогонов T-05, T-06, T-08.</p>
+<p></p>
+<p>Домашнее задание к занятию 7: RTM-фрагмент R1–R6 → 3 проверки → версия сборки; один CR с impact set по 10 вопросам, решением и классом A/B/C; кто решает в вашей команде и почему.</p>
+<p></p>
+<p>На занятии 7 (System Design) — атрибуты качества, тактики, сценарии и цена решений.</p>
+<p></p>
+  </section>
+  <section class="slide" tabindex="-1">
+<p></p>
+<h1>Финал: практика и тренажёры</h1>
+<p></p>
+<p>Практика (13 мин, в парах или индивидуально): t06-rtm-court «Релизный суд движка курсов: RTM + impact analysis». Соберите связи 6 требований с 9 тестами (T-09 — сирота), определите статусы на 2.3.0, вынесите вердикт и impact set для CR-08. Короткий режим (6 мин): t06-rtm-detector «RTM-детектор: где зелёный врёт?» — 8 карточек. Ссылки: /trainers/index.html#/trainer/t06-rtm-court и /trainers/index.html#/trainer/t06-rtm-detector.</p>
+<p></p>
+<p>Критерии готовности: верно определены статусы всех 6 требований; вердикт «не выпускать» или «выпустить при условиях» с условиями по DEF-02 и прогонам T-05, T-06, T-08; в impact set есть P1, P2, T-05, T-07, T-06, DEF-02, код, документация и совместимость; нет ложного включения R1, R3, R4, S3; обоснование — 2–3 предложения с причиной.</p>
+<p></p>
+<p>Досье: запись requirement с ограничением вывода и решением; в t06-rtm-detector — не меньше 12 из 16 баллов и верные ответы по карточкам 2, 5, 7.</p>
+<p></p>
+  </section>
+</main>
+<script type="application/json" id="quiz-data">[{"correctIndex":1,"options":["Решает только владелец продукта в чате; impact analysis не нужен — команда маленькая","Impact analysis, решение владельца продукта вместе с тимлидом и тестированием, обновление тестов и документации; при внешних клиентах — вопрос к CCB","Немедленно вынести на CCB с заседанием раз в неделю: команда сама решать не может","Достаточно поменять код и тесты; документацию обновит поддержка позже"],"explanation":"Это заметное изменение поведения и контракта внутри продукта (класс B): нужны оценка влияния и совместное решение владельца продукта, тимлида и тестирования. Если бы API использовали внешние клиенты, это класс C и вопрос к CCB. «Решает только PO» и «всё через CCB» — крайности."},{"correctIndex":3,"options":["Подтверждено: тест зелёный","Не проверено на версии: нет прогона","Плановое покрытие: добавят позже","Ложная связь и неверный оракул: тест проверяет другое свойство"],"explanation":"ID в RTM не соответствует проверяемому свойству: связь ложная, нужен тест на экранирование."}]</script>
+<script>
+(function () {
+  'use strict';
+  var slides = Array.prototype.slice.call(document.querySelectorAll('.slide'));
+  var area = document.getElementById('slide-area');
+  var counter = document.getElementById('counter');
+  var prevBtn = document.getElementById('btn-prev');
+  var nextBtn = document.getElementById('btn-next');
+  var nav = document.getElementById('nav');
+  var current = 0;
+
+  function show(i) {
+    if (slides.length === 0) { return; }
+    current = Math.max(0, Math.min(slides.length - 1, i));
+    slides.forEach(function (s, idx) { s.hidden = idx !== current; });
+    counter.textContent = (current + 1) + ' / ' + slides.length;
+    prevBtn.disabled = current === 0;
+    nextBtn.disabled = current === slides.length - 1;
+    if (area) { area.scrollTop = 0; }
+  }
+
+  prevBtn.addEventListener('click', function () { show(current - 1); slides[current].focus({ preventScroll: true }); });
+  nextBtn.addEventListener('click', function () { show(current + 1); slides[current].focus({ preventScroll: true }); });
+
+  // Стрелки переключают слайды, но не перехватывают ввод в полях, кнопках и квизах.
+  document.addEventListener('keydown', function (e) {
+    if (e.altKey || e.ctrlKey || e.metaKey) { return; }
+    if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') { return; }
+    var t = e.target;
+    if (t && typeof t.closest === 'function' && t.closest('input, textarea, select, button, .quiz')) { return; }
+    e.preventDefault();
+    show(e.key === 'ArrowLeft' ? current - 1 : current + 1);
+  });
+
+  var quizDataEl = document.getElementById('quiz-data');
+  var quizzes = [];
+  if (quizDataEl) {
+    try { quizzes = JSON.parse(quizDataEl.textContent) || []; } catch (err) { quizzes = []; }
+  }
+  quizzes.forEach(function (q, qi) {
+    var root = document.querySelector('[data-quiz="' + qi + '"]');
+    if (!root) { return; }
+    var radios = Array.prototype.slice.call(root.querySelectorAll('input[type="radio"]'));
+    var labels = Array.prototype.slice.call(root.querySelectorAll('.quiz-option'));
+    var checkBtn = root.querySelector('.quiz-check');
+    var resetBtn = root.querySelector('.quiz-reset');
+    var result = root.querySelector('.quiz-result');
+    if (!checkBtn || !resetBtn || !result || radios.length === 0) { return; }
+    checkBtn.addEventListener('click', function () {
+      var chosen = -1;
+      for (var i = 0; i < radios.length; i += 1) { if (radios[i].checked) { chosen = i; break; } }
+      result.className = 'quiz-result';
+      result.hidden = false;
+      if (chosen === -1) {
+        result.classList.add('hint');
+        result.textContent = 'Выберите вариант и нажмите «Проверить».';
+        return;
+      }
+      radios.forEach(function (r) { r.disabled = true; });
+      labels[q.correctIndex].classList.add('is-correct');
+      var ok = chosen === q.correctIndex;
+      if (!ok) { labels[chosen].classList.add('is-wrong'); }
+      result.classList.add(ok ? 'correct' : 'wrong');
+      result.textContent = (ok ? 'Верно. ' : 'Неверно. ') + 'Правильный ответ: ' + q.options[q.correctIndex] + (q.explanation ? ' — ' + q.explanation : '');
+      checkBtn.disabled = true;
+      resetBtn.hidden = false;
+    });
+    resetBtn.addEventListener('click', function () {
+      radios.forEach(function (r) { r.checked = false; r.disabled = false; });
+      labels.forEach(function (l) { l.classList.remove('is-correct'); l.classList.remove('is-wrong'); });
+      result.className = 'quiz-result';
+      result.hidden = true;
+      result.textContent = '';
+      checkBtn.disabled = false;
+      resetBtn.hidden = true;
+    });
+  });
+
+  if (slides.length === 0) {
+    nav.hidden = true;
+    var msg = document.createElement('p');
+    msg.className = 'no-slides';
+    msg.textContent = 'Нет слайдов';
+    if (area) { area.appendChild(msg); }
+  } else {
+    show(0);
+  }
+})();
+</script>
+</body>
+</html>

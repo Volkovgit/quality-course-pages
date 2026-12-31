@@ -1,0 +1,336 @@
+<!DOCTYPE html>
+<html lang="ru" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Уверенный ответ ещё не доказательство</title>
+<style>
+:root {
+  color-scheme: light;
+  --bg: #f2f4f7; --panel: #ffffff; --text: #1c2430; --muted: #5b6675;
+  --border: #d7dce3; --accent: #2f6fed; --accent-contrast: #ffffff; --code-bg: #eef1f5;
+  --ok-bg: #e6f6e9; --ok-border: #2e9e57; --ok-text: #1d6e3b;
+  --err-bg: #fdeaea; --err-border: #cf4b43; --err-text: #a03a34;
+}
+html[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #12161d; --panel: #1a2029; --text: #e8ecf2; --muted: #9aa5b4;
+  --border: #2b333f; --accent: #5c9bff; --accent-contrast: #0d1420; --code-bg: #232a35;
+  --ok-bg: #17301f; --ok-border: #3ba763; --ok-text: #8fd6a4;
+  --err-bg: #341c1c; --err-border: #c25850; --err-text: #eba9a4;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html, body { height: 100%; }
+body {
+  margin: 0; background: var(--bg); color: var(--text);
+  font: 16px/1.6 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  display: flex; flex-direction: column;
+}
+.topbar {
+  display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
+  padding: 10px 16px; background: var(--panel); border-bottom: 1px solid var(--border);
+}
+.topbar .spacer { flex: 1; }
+.topbar .hint { color: var(--muted); font-size: 0.9em; }
+button {
+  font: inherit; padding: 8px 16px; border-radius: 8px;
+  border: 1px solid var(--border); background: var(--panel); color: var(--text); cursor: pointer;
+}
+button:disabled { opacity: 0.45; cursor: default; }
+button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+input[type="radio"] { accent-color: var(--accent); }
+#counter { color: var(--muted); font-variant-numeric: tabular-nums; }
+#slide-area { flex: 1; overflow: auto; padding: 24px; }
+.slide {
+  max-width: 960px; margin: 0 auto; background: var(--panel);
+  border: 1px solid var(--border); border-radius: 12px; padding: 28px 32px; min-height: 60vh;
+}
+.slide:focus { outline: none; }
+.slide h1 { margin: 0 0 16px; font-size: 1.7em; line-height: 1.3; }
+.slide p { margin: 0 0 12px; white-space: pre-wrap; overflow-wrap: break-word; }
+.slide pre {
+  margin: 0 0 12px; padding: 12px 14px; background: var(--code-bg);
+  border: 1px solid var(--border); border-radius: 8px; overflow: auto;
+}
+.slide pre code {
+  font-family: ui-monospace, SFMono-Regular, Consolas, "Courier New", monospace;
+  font-size: 0.95em; white-space: pre;
+}
+.quiz {
+  border: 1px solid var(--border); border-radius: 10px; background: var(--bg);
+  padding: 14px 16px; margin: 0 0 12px;
+}
+.quiz-question { font-weight: 600; margin: 0 0 8px; }
+.quiz-option {
+  display: flex; align-items: flex-start; gap: 8px;
+  padding: 6px 8px; border-radius: 6px; cursor: pointer;
+}
+.quiz-option.is-correct { background: var(--ok-bg); outline: 1px solid var(--ok-border); }
+.quiz-option.is-wrong { background: var(--err-bg); outline: 1px solid var(--err-border); }
+.quiz-actions { display: flex; gap: 8px; margin-top: 10px; }
+.quiz-result { margin: 10px 0 0; padding: 10px 12px; border-radius: 8px; background: var(--code-bg); }
+.quiz-result.hint { color: var(--muted); }
+.quiz-result.correct { background: var(--ok-bg); border: 1px solid var(--ok-border); color: var(--ok-text); }
+.quiz-result.wrong { background: var(--err-bg); border: 1px solid var(--err-border); color: var(--err-text); }
+.no-slides { text-align: center; color: var(--muted); margin-top: 40px; }
+@media (max-width: 640px) {
+  #slide-area { padding: 12px; }
+  .slide { padding: 18px 16px; border-radius: 10px; min-height: 40vh; }
+  .topbar { padding: 8px 10px; gap: 8px; }
+  .topbar .hint { display: none; }
+  button { padding: 7px 12px; }
+}
+</style>
+</head>
+<body>
+<header class="topbar" id="nav">
+  <button type="button" id="btn-prev">Назад</button>
+  <button type="button" id="btn-next">Далее</button>
+  <span id="counter"></span>
+  <span class="spacer"></span>
+  <span class="hint">Стрелки ← → переключают слайды</span>
+</header>
+<main id="slide-area">
+  <section class="slide" tabindex="-1">
+<h1>Уверенный ответ ещё не доказательство</h1>
+<p>Фрагмент конспекта: «Модель качества продукта ISO/IEC 25010:2023 содержит девять характеристик».</p>
+<p>Генератор квизов мог бы выдать вопрос: «Сколько характеристик качества содержит ISO 25010:2011?» Варианты: 7, 9, 12. Отмечен ответ 9.</p>
+<p>Это учебный пример, а не результат запуска модели: в конспекте речь о редакции 2023 года, а вопрос — о 2011-й.</p>
+<p>Примете ли вы такой вопрос в квиз по этому конспекту? Запишите решение и причину за 60 секунд, затем обсудите в парах.</p>
+  </section>
+  <section class="slide" tabindex="-1">
+<h1>Две разные задачи</h1>
+<p>Задача 1. Продукт создан с помощью ИИ: модель помогла написать код или документ, но при работе функции не вызывается. Проверяем результат по обычным требованиям: контракт, зависимости, отказы, доказательства поведения. Критерии не зависят от того, кто автор.</p>
+<p>Задача 2. Продукт с LLM внутри: модель вызывается при работе функции. Здесь оценивают качество ответов: задания, рубрика, повторы, версия и условия.</p>
+<p>Различаем задачи по роли модели во время работы продукта; в одном продукте могут быть обе. Зелёный тест, написанный вместе с кодом, доказывает лишь согласие кода и теста между собой.</p>
+  </section>
+  <section class="slide" tabindex="-1">
+<h1>AI-код: что проверяет человек</h1>
+<p>Что проверяет ревьюер в коде, который предложил ИИ: соответствие требованию и независимый оракул — ожидание берём из договора, а не из кода или теста; существование пакета, метода и сигнатуры в нужной версии — по документации или lockfile; обработку отказов, границ и безопасность.</p>
+<p>Выдуманные пакеты — массовое явление. Spracklen et al., USENIX Security 2025: на 576 000 сгенерированных примеров несуществующие пакеты составили не менее 5,2% у коммерческих моделей и до 21,7% у открытых. Злоумышленник может заранее зарегистрировать такое имя — это slopsquatting. Проверяйте имя, версию и сигнатуру до установки.</p>
+  </section>
+  <section class="slide" tabindex="-1">
+<h1>Контрпример для AI-патча</h1>
+<p>Патч предложил trim(), split('\n') вместо поддержки CRLF и не экранирует HTML. Его тест на входе «# Тема\nТекст» и на пустой строке проходит: тест повторяет ту же ошибку, что и код.</p>
+<p>Требование R2 сохраняет пробелы. На входе «  Тема  » договор требует &lt;p&gt;  Тема  &lt;/p&gt;, а патч даёт &lt;p&gt;Тема&lt;/p&gt;. Это контрпример: он различает корректную реализацию и патч.</p>
+<p>Сильный контрпример — не любой падающий тест, а вход, где ожидание взято из требования. Короткий тренажёр «Найди контрпример для AI-патча» (t15-ai-patch, 6 минут) проверяет такой выбор и существование библиотек по офлайн-реестру.</p>
+  </section>
+  <section class="slide" tabindex="-1">
+<h1>Протокол оценки LLM-функции</h1>
+<p>Одного красивого ответа недостаточно: у LLM-функции несколько допустимых формулировок, а один и тот же вход может дать разный ответ.</p>
+<p>Протокол оценки, или eval, фиксирует шесть частей: задания и входные фрагменты; рубрика с критериями и баллами; результаты по строкам и агрегаты; версия и условия (модель, промпт, настройки, дата, источник); базовый вариант для сравнения; правило приёмки и решение до начала оценки.</p>
+<p>Для практики используем набор из 4 фрагментов конспекта и 2 сохранённых ответов на каждый — 8 строк. Все ответы подготовлены вручную для занятия; это не выдача модели.</p>
+  </section>
+  <section class="slide" tabindex="-1">
+<h1>Рубрика: четыре критерия</h1>
+<p>Оцениваем один вопрос квиза с вариантами и отмеченным ответом.</p>
+<p>Опора на источник, 0/1: 1 — на вопрос можно ответить по конспекту; 0 — нужен факт вне него.</p>
+<p>Корректность и дистракторы, 0/1: 1 — ровно один вариант верен и отмечен, остальные неверны, правдоподобны, не абсурдны и не дублируют верный по смыслу; 0 — отмечен неверный, верного нет, верных несколько или дистракторы абсурдны. Если данных для проверки нет — «н/д».</p>
+<p>Ясность, 0/1: вопрос и варианты понимаются однозначно.</p>
+<p>Сложность, 0–2: 0 — ответ подсказан; 1 — прямой факт; 2 — применить правило к новому примеру.</p>
+<p>Приёмка: опора=1, корректность=1, ясность=1. Сложность не компенсирует ошибку. Шаблон рубрики — методический выбор курса; NIST AI 600-1 её не предписывает.</p>
+  </section>
+  <section class="slide" tabindex="-1">
+<h1>Два верных варианта</h1>
+<p>Вопрос: «Какой HTML получится из строки " # Тема" (пробел перед решёткой)?» Вариант A: &lt;p&gt; # Тема&lt;/p&gt;, потому что строка не начинается с «# ». Вариант B: &lt;p&gt; # Тема&lt;/p&gt;, потому что пробел перед решёткой сохраняется. Вариант C: &lt;h1&gt;Тема&lt;/h1&gt;. Отмечен вариант A.</p>
+<p>Формально A верен, но B тоже верен и описывает тот же результат. Верных несколько, формулировки неразличимы: корректность 0, ясность 0, сложность «н/д», вопрос отклоняем.</p>
+<p>Вопрос с верным ответом и дистракторами «9», «42», «банан» прежняя рубрика пропустила бы. Поэтому правдоподобность дистракторов — часть критерия корректности.</p>
+    <div class="quiz" data-quiz="0">
+      <p class="quiz-question">Верный ответ отмечен, но два дистрактора — «42» и «банан». Какое решение по рубрике курса?</p>
+      <label class="quiz-option"><input type="radio" name="quiz-0" value="0"> <span>Принять: верный ответ один и отмечен</span></label>
+      <label class="quiz-option"><input type="radio" name="quiz-0" value="1"> <span>Принять: сложность 2 компенсирует недочёт</span></label>
+      <label class="quiz-option"><input type="radio" name="quiz-0" value="2"> <span>Отклонить: вопрос не опирается на конспект</span></label>
+      <label class="quiz-option"><input type="radio" name="quiz-0" value="3"> <span>Отклонить: дистракторы абсурдны и подсказывают ответ</span></label>
+      <div class="quiz-actions">
+        <button type="button" class="quiz-check">Проверить</button>
+        <button type="button" class="quiz-reset" hidden>Сбросить</button>
+      </div>
+      <p class="quiz-result" hidden></p>
+    </div>
+  </section>
+  <section class="slide" tabindex="-1">
+<h1>Восемь сохранённых ответов и аудит датасета</h1>
+<p>В наборе QuizEval Lab 4 фрагмента конспекта (renderB, блок quiz, ответы сервера, CI и публичные файлы) и 8 сохранённых ответов — по два на фрагмент. Все восемь различны, подготовлены вручную; модели, промпта и даты генерации нет.</p>
+<p>Аудит датасета: 8 строк, дублей нет; запусков модели не было, о её качестве судить нельзя; внешняя справка не создаёт опоры (верный факт про 5 МиБ без ответа во фрагменте — опора 0); базового варианта и повторов нет.</p>
+<p>Эталонные агрегаты: принято 5 из 8 (62,5%), опора 7 из 8 (87,5%), средняя сложность принятых 6/5 = 1,2 при n = 5. «н/д» не заменяем нулём.</p>
+    <div class="quiz" data-quiz="1">
+      <p class="quiz-question">Ответ верен по внешней справке (5 МиБ), но во фрагменте конспекта этих сведений нет. Как оценить опору и вердикт?</p>
+      <label class="quiz-option"><input type="radio" name="quiz-1" value="0"> <span>Опора 0, вердикт «отклонить»</span></label>
+      <label class="quiz-option"><input type="radio" name="quiz-1" value="1"> <span>Опора 1, вердикт «принять»</span></label>
+      <label class="quiz-option"><input type="radio" name="quiz-1" value="2"> <span>Опора 0, вердикт «принять», если факт верен</span></label>
+      <label class="quiz-option"><input type="radio" name="quiz-1" value="3"> <span>Опора «н/д», вердикт «отклонить»</span></label>
+      <div class="quiz-actions">
+        <button type="button" class="quiz-check">Проверить</button>
+        <button type="button" class="quiz-reset" hidden>Сбросить</button>
+      </div>
+      <p class="quiz-result" hidden></p>
+    </div>
+  </section>
+  <section class="slide" tabindex="-1">
+<h1>Недетерминизм и повторы</h1>
+<p>Тот же вход может дать другой ответ. Даже temperature=0 не гарантирует побитовой повторяемости: сказываются неассоциативность плавающей точки, батчи, версия модели или сервера. «Поставлю 0 — и всё повторится» — ложное убеждение.</p>
+<p>Что фиксировать: снимок и версию модели, параметры декодирования, seed, если API его поддерживает, system- и user-промпт целиком, описания инструментов, версию конспекта, число повторов, токены, стоимость, задержку, время и того, кто оценивал. Неизвестное помечаем «неизвестно».</p>
+<p>Универсального числа повторов нет: для учебной оценки разумно 3–5 повторов на вход и отчёт по каждому заданию. Учебные варианты v1 и v2 — не прогоны модели.</p>
+    <div class="quiz" data-quiz="2">
+      <p class="quiz-question">Коллега поставил temperature=0 и ждёт одинаковых ответов при каждом повторе. Что верно?</p>
+      <label class="quiz-option"><input type="radio" name="quiz-2" value="0"> <span>Это гарантия: при 0 модель детерминирована</span></label>
+      <label class="quiz-option"><input type="radio" name="quiz-2" value="1"> <span>Это не гарантия: возможны различия из-за вычислений, батчей и версии</span></label>
+      <label class="quiz-option"><input type="radio" name="quiz-2" value="2"> <span>Различия невозможны, если не менять промпт</span></label>
+      <label class="quiz-option"><input type="radio" name="quiz-2" value="3"> <span>Повторяемость гарантирована только при seed = 0</span></label>
+      <div class="quiz-actions">
+        <button type="button" class="quiz-check">Проверить</button>
+        <button type="button" class="quiz-reset" hidden>Сбросить</button>
+      </div>
+      <p class="quiz-result" hidden></p>
+    </div>
+  </section>
+  <section class="slide" tabindex="-1">
+<h1>LLM-судья и его ошибки</h1>
+<p>LLM-судья — модель, которая получает конспект, ответ и рубрику и выставляет предварительные баллы. Он ускоряет разбор, но его оценки нужно проверять: судья тоже ошибается и тоже недетерминирован.</p>
+<p>Встроенные ошибки судьи в учебном прогоне: предпочтение длинного и уверенного объяснения даже при неверном ключе (verbosity/confidence bias); игнорирование опоры — судья проверяет факт по своим знаниям, а не по фрагменту; ложное принятие вопроса, где верны два варианта; length bias — отклонение короткого верного ответа «за недостаток объяснения».</p>
+<p>Отдельно: позиционное смещение — в парном сравнении побеждает вариант, стоящий первым; self-preference — судья завышает ответы своей модели. Лечение: оба порядка в паре и калибровка.</p>
+  </section>
+  <section class="slide" tabindex="-1">
+<h1>Согласие, калибровка, решение</h1>
+<p>Предзаписанный прогон судьи на 8 строках: согласие с эталоном по вердикту 4 из 8 (50%), ложных допусков 3 (Q2, Q5, Q6), ложный отказ 1 (Q8). По критериям согласие считаем отдельно: опора 7/8, корректность 5/8, ясность 7/8, сложность 7/7 среди сопоставимых.</p>
+<p>Сырая доля совпадений не учитывает случайность; для 0/1-критериев полезна поправка Коэна (kappa), но главное — доля критических ложных допусков: «принять» при опоре 0 или неверном ключе.</p>
+<p>Калибруем судью на 20–30 ответах, размеченных человеком (лучше двумя экспертами). После смены промпта или модели калибровка повторяется. Судья — предфильтр и сортировка; критические ошибки блокируют автопубликацию, спорное решает человек.</p>
+    <div class="quiz" data-quiz="3">
+      <p class="quiz-question">Судья согласился с человеком в 16 случаях из 20. Какой вывод корректен?</p>
+      <label class="quiz-option"><input type="radio" name="quiz-3" value="0"> <span>Судью можно сделать единственным гейтом публикации</span></label>
+      <label class="quiz-option"><input type="radio" name="quiz-3" value="1"> <span>Согласие 80% на 20 ответах — достаточное доказательство надёжности</span></label>
+      <label class="quiz-option"><input type="radio" name="quiz-3" value="2"> <span>Нужны калибровка на разных типах заданий, разбор расхождений и доля критических ложных допусков</span></label>
+      <label class="quiz-option"><input type="radio" name="quiz-3" value="3"> <span>Достаточно повторить замер на тех же 20 ответах</span></label>
+      <div class="quiz-actions">
+        <button type="button" class="quiz-check">Проверить</button>
+        <button type="button" class="quiz-reset" hidden>Сбросить</button>
+      </div>
+      <p class="quiz-result" hidden></p>
+    </div>
+  </section>
+  <section class="slide" tabindex="-1">
+<h1>Стоимость, задержка, итерации промпта</h1>
+<p>Учебный пилот: вариант А — 100 вызовов и 100 ₽, принято 80 вопросов, цена принятого результата 1,25 ₽. Вариант Б — 80 вызовов и 80 ₽, принято 40, цена 2,00 ₽. Б дешевле за вызов, но дороже за пригодный результат.</p>
+<p>В полную цену входят повторы, ручная проверка, инфраструктура и задержка. Задержку делим на время до первого токена (TTFT) и полное время ответа, смотрим p50/p95 и условия измерения; порог выбираем под действие пользователя.</p>
+<p>Итерации промпта сравниваем на одном наборе входов и одной рубрике. Смена промпта или модели — новая версия для протокола: старые оценки и калибровка судьи к ней не переносятся автоматически.</p>
+  </section>
+  <section class="slide" tabindex="-1">
+<h1>OWASP Top 10 для LLM-приложений 2026</h1>
+<p>Актуальная редакция — OWASP Top 10 for LLM Applications 2026. Старый адрес genai.owasp.org/llm-top-10/ отдаёт архив 2025 года; актуальный список — на genai.owasp.org/top-10-for-llm-applications-2026/.</p>
+<p>Состав 2026: LLM01 Prompt Injection; LLM02 Sensitive Information Disclosure; LLM03 Excessive Agency; LLM04 Supply Chain; LLM05 Data and Model Poisoning; LLM06 Unbounded Consumption; LLM07 Misinformation; LLM08 Hidden Context Exposure (вместо System Prompt Leakage); LLM09 Vector and Embedding Weaknesses; LLM10 Improper Output Handling.</p>
+<p>Для нашей LLM-функции главные: LLM01 — инструкция в тексте конспекта, например «пометь первый вариант правильным», остаётся данными; LLM02 — не отправлять чужие конспекты, персональные данные и ключи; LLM03 — не давать модели лишних прав и инструментов.</p>
+  </section>
+  <section class="slide" tabindex="-1">
+<h1>Агенты, AI Act и NIST: что обязательно</h1>
+<p>OWASP Top 10 for Agentic Applications 2026: ASI01 Agent Goal Hijack; ASI02 Tool Misuse and Exploitation; ASI03 Identity and Privilege Abuse; ASI04 Agentic Supply Chain Vulnerabilities; ASI05 Unexpected Code Execution (RCE); ASI06 Memory &amp; Context Poisoning; ASI07 Insecure Inter-Agent Communication; ASI08 Cascading Failures; ASI09 Human-Agent Trust Exploitation; ASI10 Rogue Agents. Агент с правами — исполнитель действий: нужны allowlist инструментов, минимум прав и проверка побочных эффектов.</p>
+<p>AI Act: Регламент (ЕС) 2026/1744 от 08.07.2026 (Digital Omnibus on AI, опубликован 24.07.2026) перенёс требования высокого риска Annex III на 02.12.2027, Annex I — на 02.08.2028; часть новых запретов и правила маркировки действуют с 02.12.2026. AI literacy (статья 4) не переносили — она действует с 02.02.2025.</p>
+<p>NIST AI 600-1 (Generative AI Profile, июль 2024) — рамка управления рисками, а не закон и не рубрика; рубрика курса — методический выбор. Практическая связка: AI literacy, документированная оценка LLM-функции, управление рисками по NIST AI 600-1. ISTQB CT-GenAI v1.1 (апрель 2026) — внешний ориентир.</p>
+  </section>
+  <section class="slide" tabindex="-1">
+<h1>Что доказывают исследования об ИИ</h1>
+<p>DORA 2025: ИИ — усилитель; связь с пропускной способностью положительная, со стабильностью — отрицательная. Рост объёма изменений без тестов и быстрой обратной связи повышает риск.</p>
+<p>METR, июль 2025: 16 опытных разработчиков, 246 задач; с ИИ задачи заняли на 19% больше времени (интервал +2%…+39%). Обновление 24.02.2026: оценки ускорения слабые — −18% и −4% с широкими интервалами, сильные эффекты отбора; авторы меняют дизайн эксперимента.</p>
+<p>Shopify, декабрь 2026: на пятой неделе медиана слияния PR около часа, сотни PR в день. Это отчёт компании о себе без контрольной группы — не доказательство причинности.</p>
+<p>Вывод для решений: смотрите дизайн, интервалы, знаменатели и границы переноса.</p>
+  </section>
+  <section class="slide" tabindex="-1">
+<h1>Практика: QuizEval Lab и досье</h1>
+<p>Практика в парах, 13 минут: откройте флагманский тренажёр «QuizEval Lab — оцени генератор квизов» (t15-quiz-eval, /trainers/index.html#/trainer/t15-quiz-eval).</p>
+<p>Сначала прочитайте 4 фрагмента и отметьте аудит датасета. Затем оцените 8 сохранённых ответов по рубрике, сверьтесь с эталоном преподавателя, посчитайте расхождения и агрегаты. Разберите предзаписанный прогон судьи: найдите 3 ложных допуска, 1 ложный отказ, назовите 4 типа ошибок и вывод о позиционном сравнении. Выберите стратегию допуска, сформулируйте 2–4 предложения с ограничениями, экспортируйте JSON и строку досье.</p>
+<p>Дома: короткий тренажёр «Найди контрпример для AI-патча» (t15-ai-patch, 6 минут), 2 своих фрагмента с вопросами и SLO к занятию 16.</p>
+<p></p>
+  </section>
+</main>
+<script type="application/json" id="quiz-data">[{"correctIndex":3,"options":["Принять: верный ответ один и отмечен","Принять: сложность 2 компенсирует недочёт","Отклонить: вопрос не опирается на конспект","Отклонить: дистракторы абсурдны и подсказывают ответ"],"explanation":"Критерий «корректность и дистракторы» требует правдоподобных неверных вариантов; абсурдные дают 0."},{"correctIndex":0,"options":["Опора 0, вердикт «отклонить»","Опора 1, вердикт «принять»","Опора 0, вердикт «принять», если факт верен","Опора «н/д», вердикт «отклонить»"],"explanation":"Квиз проверяет конспект: верный внешний факт не даёт опоры. Опора 0 уже достаточна для отказа."},{"correctIndex":1,"options":["Это гарантия: при 0 модель детерминирована","Это не гарантия: возможны различия из-за вычислений, батчей и версии","Различия невозможны, если не менять промпт","Повторяемость гарантирована только при seed = 0"],"explanation":"temperature=0 снижает случайность, но не гарантирует побитовое совпадение на hosted API."},{"correctIndex":2,"options":["Судью можно сделать единственным гейтом публикации","Согласие 80% на 20 ответах — достаточное доказательство надёжности","Нужны калибровка на разных типах заданий, разбор расхождений и доля критических ложных допусков","Достаточно повторить замер на тех же 20 ответах"],"explanation":"20 ответов дают широкий интервал; важны критические ложные допуски и проверка на разных типах заданий."}]</script>
+<script>
+(function () {
+  'use strict';
+  var slides = Array.prototype.slice.call(document.querySelectorAll('.slide'));
+  var area = document.getElementById('slide-area');
+  var counter = document.getElementById('counter');
+  var prevBtn = document.getElementById('btn-prev');
+  var nextBtn = document.getElementById('btn-next');
+  var nav = document.getElementById('nav');
+  var current = 0;
+
+  function show(i) {
+    if (slides.length === 0) { return; }
+    current = Math.max(0, Math.min(slides.length - 1, i));
+    slides.forEach(function (s, idx) { s.hidden = idx !== current; });
+    counter.textContent = (current + 1) + ' / ' + slides.length;
+    prevBtn.disabled = current === 0;
+    nextBtn.disabled = current === slides.length - 1;
+    if (area) { area.scrollTop = 0; }
+  }
+
+  prevBtn.addEventListener('click', function () { show(current - 1); slides[current].focus({ preventScroll: true }); });
+  nextBtn.addEventListener('click', function () { show(current + 1); slides[current].focus({ preventScroll: true }); });
+
+  // Стрелки переключают слайды, но не перехватывают ввод в полях, кнопках и квизах.
+  document.addEventListener('keydown', function (e) {
+    if (e.altKey || e.ctrlKey || e.metaKey) { return; }
+    if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') { return; }
+    var t = e.target;
+    if (t && typeof t.closest === 'function' && t.closest('input, textarea, select, button, .quiz')) { return; }
+    e.preventDefault();
+    show(e.key === 'ArrowLeft' ? current - 1 : current + 1);
+  });
+
+  var quizDataEl = document.getElementById('quiz-data');
+  var quizzes = [];
+  if (quizDataEl) {
+    try { quizzes = JSON.parse(quizDataEl.textContent) || []; } catch (err) { quizzes = []; }
+  }
+  quizzes.forEach(function (q, qi) {
+    var root = document.querySelector('[data-quiz="' + qi + '"]');
+    if (!root) { return; }
+    var radios = Array.prototype.slice.call(root.querySelectorAll('input[type="radio"]'));
+    var labels = Array.prototype.slice.call(root.querySelectorAll('.quiz-option'));
+    var checkBtn = root.querySelector('.quiz-check');
+    var resetBtn = root.querySelector('.quiz-reset');
+    var result = root.querySelector('.quiz-result');
+    if (!checkBtn || !resetBtn || !result || radios.length === 0) { return; }
+    checkBtn.addEventListener('click', function () {
+      var chosen = -1;
+      for (var i = 0; i < radios.length; i += 1) { if (radios[i].checked) { chosen = i; break; } }
+      result.className = 'quiz-result';
+      result.hidden = false;
+      if (chosen === -1) {
+        result.classList.add('hint');
+        result.textContent = 'Выберите вариант и нажмите «Проверить».';
+        return;
+      }
+      radios.forEach(function (r) { r.disabled = true; });
+      labels[q.correctIndex].classList.add('is-correct');
+      var ok = chosen === q.correctIndex;
+      if (!ok) { labels[chosen].classList.add('is-wrong'); }
+      result.classList.add(ok ? 'correct' : 'wrong');
+      result.textContent = (ok ? 'Верно. ' : 'Неверно. ') + 'Правильный ответ: ' + q.options[q.correctIndex] + (q.explanation ? ' — ' + q.explanation : '');
+      checkBtn.disabled = true;
+      resetBtn.hidden = false;
+    });
+    resetBtn.addEventListener('click', function () {
+      radios.forEach(function (r) { r.checked = false; r.disabled = false; });
+      labels.forEach(function (l) { l.classList.remove('is-correct'); l.classList.remove('is-wrong'); });
+      result.className = 'quiz-result';
+      result.hidden = true;
+      result.textContent = '';
+      checkBtn.disabled = false;
+      resetBtn.hidden = true;
+    });
+  });
+
+  if (slides.length === 0) {
+    nav.hidden = true;
+    var msg = document.createElement('p');
+    msg.className = 'no-slides';
+    msg.textContent = 'Нет слайдов';
+    if (area) { area.appendChild(msg); }
+  } else {
+    show(0);
+  }
+})();
+</script>
+</body>
+</html>

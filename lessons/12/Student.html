@@ -1,0 +1,311 @@
+<!DOCTYPE html>
+<html lang="ru" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Производительность и устойчивость: честный отчёт</title>
+<style>
+:root {
+  color-scheme: light;
+  --bg: #f2f4f7; --panel: #ffffff; --text: #1c2430; --muted: #5b6675;
+  --border: #d7dce3; --accent: #2f6fed; --accent-contrast: #ffffff; --code-bg: #eef1f5;
+  --ok-bg: #e6f6e9; --ok-border: #2e9e57; --ok-text: #1d6e3b;
+  --err-bg: #fdeaea; --err-border: #cf4b43; --err-text: #a03a34;
+}
+html[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #12161d; --panel: #1a2029; --text: #e8ecf2; --muted: #9aa5b4;
+  --border: #2b333f; --accent: #5c9bff; --accent-contrast: #0d1420; --code-bg: #232a35;
+  --ok-bg: #17301f; --ok-border: #3ba763; --ok-text: #8fd6a4;
+  --err-bg: #341c1c; --err-border: #c25850; --err-text: #eba9a4;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html, body { height: 100%; }
+body {
+  margin: 0; background: var(--bg); color: var(--text);
+  font: 16px/1.6 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  display: flex; flex-direction: column;
+}
+.topbar {
+  display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
+  padding: 10px 16px; background: var(--panel); border-bottom: 1px solid var(--border);
+}
+.topbar .spacer { flex: 1; }
+.topbar .hint { color: var(--muted); font-size: 0.9em; }
+button {
+  font: inherit; padding: 8px 16px; border-radius: 8px;
+  border: 1px solid var(--border); background: var(--panel); color: var(--text); cursor: pointer;
+}
+button:disabled { opacity: 0.45; cursor: default; }
+button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+input[type="radio"] { accent-color: var(--accent); }
+#counter { color: var(--muted); font-variant-numeric: tabular-nums; }
+#slide-area { flex: 1; overflow: auto; padding: 24px; }
+.slide {
+  max-width: 960px; margin: 0 auto; background: var(--panel);
+  border: 1px solid var(--border); border-radius: 12px; padding: 28px 32px; min-height: 60vh;
+}
+.slide:focus { outline: none; }
+.slide h1 { margin: 0 0 16px; font-size: 1.7em; line-height: 1.3; }
+.slide p { margin: 0 0 12px; white-space: pre-wrap; overflow-wrap: break-word; }
+.slide pre {
+  margin: 0 0 12px; padding: 12px 14px; background: var(--code-bg);
+  border: 1px solid var(--border); border-radius: 8px; overflow: auto;
+}
+.slide pre code {
+  font-family: ui-monospace, SFMono-Regular, Consolas, "Courier New", monospace;
+  font-size: 0.95em; white-space: pre;
+}
+.quiz {
+  border: 1px solid var(--border); border-radius: 10px; background: var(--bg);
+  padding: 14px 16px; margin: 0 0 12px;
+}
+.quiz-question { font-weight: 600; margin: 0 0 8px; }
+.quiz-option {
+  display: flex; align-items: flex-start; gap: 8px;
+  padding: 6px 8px; border-radius: 6px; cursor: pointer;
+}
+.quiz-option.is-correct { background: var(--ok-bg); outline: 1px solid var(--ok-border); }
+.quiz-option.is-wrong { background: var(--err-bg); outline: 1px solid var(--err-border); }
+.quiz-actions { display: flex; gap: 8px; margin-top: 10px; }
+.quiz-result { margin: 10px 0 0; padding: 10px 12px; border-radius: 8px; background: var(--code-bg); }
+.quiz-result.hint { color: var(--muted); }
+.quiz-result.correct { background: var(--ok-bg); border: 1px solid var(--ok-border); color: var(--ok-text); }
+.quiz-result.wrong { background: var(--err-bg); border: 1px solid var(--err-border); color: var(--err-text); }
+.no-slides { text-align: center; color: var(--muted); margin-top: 40px; }
+@media (max-width: 640px) {
+  #slide-area { padding: 12px; }
+  .slide { padding: 18px 16px; border-radius: 10px; min-height: 40vh; }
+  .topbar { padding: 8px 10px; gap: 8px; }
+  .topbar .hint { display: none; }
+  button { padding: 7px 12px; }
+}
+</style>
+</head>
+<body>
+<header class="topbar" id="nav">
+  <button type="button" id="btn-prev">Назад</button>
+  <button type="button" id="btn-next">Далее</button>
+  <span id="counter"></span>
+  <span class="spacer"></span>
+  <span class="hint">Стрелки ← → переключают слайды</span>
+</header>
+<main id="slide-area">
+  <section class="slide" tabindex="-1">
+<h1>Производительность и устойчивость: честный отчёт</h1>
+<p>Сервис собирает HTML-презентацию из конспекта. Команда говорит: «Собирается быстро». Фраза «0,4 секунды» без документа, нагрузки и допустимого времени ничего не доказывает. Сегодня учимся читать отчёт об испытании так, чтобы отличать наблюдение от обещания и выдавать обоснованный вердикт.</p>
+<p>Вы освоите четыре действия: формулировать критерий с метрикой, порогом и условиями; заполнять паспорт испытания из семи полей; присваивать статусы P1, P2 и Q1 по свидетельствам; выбирать следующую проверку и писать заключение. Все числа и отчёты A–E в занятии учебные; реальные нагрузочные прогоны не выполнялись. В конце — парная практика на вариантах D и E и тренажёр «Полигон нагрузки».</p>
+  </section>
+  <section class="slide" tabindex="-1">
+<h1>Критерий, порог и три статуса</h1>
+<p>Пожелание превращаем в критерии до сравнения вариантов. P1: p95 времени HTTP-запросов не выше 1 секунды. P2: доля попыток с ответом не HTTP 200 или сетевой ошибкой не выше 0,5%. Q1: в каждом ответе с HTTP 200 сохранены все 30 слайдов, их текст и порядок. Знак «не выше» включает границу: 1,00 секунды и 0,50% допустимы.</p>
+<p>Статусов три: «соответствует в проверенных условиях», «не соответствует», «недостаточно данных». Третий — полноценный вердикт: это не успех и не дефект, а отсутствие нужного наблюдения. Положительное заключение обосновано, только когда подтверждены все три.</p>
+    <div class="quiz" data-quiz="0">
+      <p class="quiz-question">Отчёт: p95 = 0,94 с, ошибок 0 из 4 600, содержимое ответов не проверяли. Какой общий вывод корректен?</p>
+      <label class="quiz-option"><input type="radio" name="quiz-0" value="0"> <span>Положительное заключение обосновано: P1 и P2 выполнены</span></label>
+      <label class="quiz-option"><input type="radio" name="quiz-0" value="1"> <span>Недостаточно данных по всем трём критериям</span></label>
+      <label class="quiz-option"><input type="radio" name="quiz-0" value="2"> <span>P1 и P2 соответствуют, но общее заключение не обосновано</span></label>
+      <div class="quiz-actions">
+        <button type="button" class="quiz-check">Проверить</button>
+        <button type="button" class="quiz-reset" hidden>Сбросить</button>
+      </div>
+      <p class="quiz-result" hidden></p>
+    </div>
+  </section>
+  <section class="slide" tabindex="-1">
+<h1>Профиль нагрузки: закрытая и открытая модели</h1>
+<p>Профиль фиксирует, что именно измеряем: один запрос сборки из фиксированного конспекта на 30 слайдов, 20 виртуальных пользователей, каждый ждёт ответ и делает паузу 1–3 секунды, один контейнер 1 vCPU и 512 МБ, локальная сеть, пустой кэш, прогрев 1 минута вне отчёта, окно измерения 10 минут. Задержка включает отправку, ожидание и получение ответа, но не установку соединения и не отрисовку в браузере.</p>
+<p>В закрытой модели следующий запрос пользователь отправляет только после ответа и паузы: темп заранее не задан, а замедление сервера снижает RPS. В открытой модели, например в k6 с constant-arrival-rate, запросы приходят с фиксированной интенсивностью и не ждут ответа; замедление сервера не снижает темп, зато растёт очередь. 20 пользователей — это не 20 одновременных запросов и не фиксированный RPS.</p>
+  </section>
+  <section class="slide" tabindex="-1">
+<h1>Закон Литтла и счётчики A, B, C</h1>
+<p>Закон Литтла: L=X×R, где L — среднее число запросов в системе, X — пропускная способность (запросов в секунду), R — среднее время ответа. В закрытой модели цикл пользователя равен R+Z (Z — пауза), поэтому X≈N/(R+Z), а запросов «в полёте» X×R.</p>
+<p>Счётчики A, B, C согласованы с законом при N = 20 и паузе 1–3 секунды (среднее 2,0 секунды). В полёте: A — 3,47, B — 4,67, это больше пула из 4 — гипотеза об очереди, не доказательство. C: 5 000 попыток, 8,33 RPS, среднее ≈ 0,40 секунды — совместимо с p95 0,70 секунды.</p>
+<pre><code>L=X×R; X≈N/(R+Z); в полёте=X×R
+A: 20 / (0,42 + 2,00) = 8,26 RPS → 4 960 попыток; 11 ошибок = 0,22%
+B: 20 / (0,61 + 2,00) = 7,66 RPS → 4 600 попыток; 0 ошибок</code></pre>
+  </section>
+  <section class="slide" tabindex="-1">
+<h1>Среднее и процентили: метод важен на малой выборке</h1>
+<p>Среднее не показывает хвост. Возьмём 12 задержек: 0,20; 0,22; 0,25; 0,26; 0,28; 0,30; 0,31; 0,33; 0,35; 0,40; 0,48; 1,90 секунды. Среднее равно 0,44 секунды, и 11 из 12 ответов уложились в секунду. Но p95 равен 1,90 секунды по ближайшему рангу и 1,119 секунды по линейной интерполяции R-7 — P1 нарушен при любом методе.</p>
+<p>Правило расчёта нужно называть. Ближайший ранг берёт элемент с номером ceil(0,95 × n). Линейная интерполяция R-7, как в k6, ищет позицию 0,95 × (n − 1) и смешивает соседние значения. На 20 задержках 0,10 × 10; 0,20 × 5; 0,30; 0,35; 0,40; 0,99; 1,30 ближайший ранг даёт p95 = 0,99 секунды и статус «соответствует», а R-7 даёт 1,0055 секунды и «не соответствует». На 5 000 значениях разница методов — доли тысячной секунды и на вердикт не влияет. p50 — медиана, p99 — граница самых медленных 1%; хвост прячется за средним.</p>
+  </section>
+  <section class="slide" tabindex="-1">
+<h1>Ошибки, правило трёх и насыщение</h1>
+<p>Доля ошибок по P2 — число попыток с ответом не 200 или сетевой ошибкой, делённое на все учтённые попытки. Ноль ошибок в выборке не доказывает их отсутствие в будущем, но позволяет оценить верхнюю границу. Правило трёх: при нуле событий из N верхняя 95% граница примерно равна 3 / N. Для 0 из 5 000 это около 0,06%, что ниже порога 0,5%; порог 0,5% гарантируется уже при N около 600. Расчёт предполагает независимые и полностью учтённые попытки.</p>
+<p>Для A: 11 из 4 960 — это 0,22%, верхняя 95% граница около 0,37%, ниже 0,5%, поэтому P2 пройден с запасом. RPS — это попытки, делённые на длительность окна, а не скорость отдельного запроса. Насыщение ресурса ρ = λ × S: когда загрузка приближается к единице, очередь и p95 растут нелинейно. CPU 87–96% у A — основание проверить гипотезу о насыщении, но не приговор.</p>
+  </section>
+  <section class="slide" tabindex="-1">
+<h1>Четыре испытания и паспорт из семи полей</h1>
+<p>Нагрузочное испытание отвечает, выполнены ли P1 и P2 в ожидаемом профиле. Стрессовое ищет предел и поведение при перегрузке. Длительное, или soak, проверяет, не растут ли память, задержки и ошибки часами. Восстановление проверяет возврат к норме после сбоя; порог времени восстановления согласуют заранее. Десятиминутный нагрузочный отчёт не отвечает на вопросы стресса, утечек и восстановления.</p>
+<p>Паспорт испытания сохраняет семь полей: цель; профиль и среду; длительность отдельно для прогрева и окна; метрики и наблюдения; пороги и правила успеха; объект — точную сборку, настройки и версии среды; материалы повторения — сценарий, фиксированный ввод, способ запуска и исходный отчёт. Если идентификатор версии не выдан, так и пишут: «не выдано». Итоговая таблица не заменяет исходные измерения. Бюджет ошибок — заранее согласованная допустимая доля неудач за период. В нашем кейсе P2 задаёт бюджет 0,5% на окно 600 секунд: 25 ошибок из 5 000 расходуют его ровно весь.</p>
+  </section>
+  <section class="slide" tabindex="-1">
+<h1>Отчёты A, B и C: статусы по критериям</h1>
+<p>A: p95 1,90 секунды — P1 не соответствует; 11 ошибок из 4 960 — P2 соответствует; Q1 не проверяли — недостаточно данных. B: p95 0,94 секунды — P1 соответствует; 0 ошибок из 4 600 — P2 соответствует; Q1 не проверяли — недостаточно данных. C: p95 0,70 секунды — P1 соответствует; HTTP-ошибок 0 из 5 000 — P2 соответствует; один ответ с HTTP 200 не содержит слайдов 29–30 — Q1 не соответствует. У B положительное заключение по всем трём критериям пока не обосновано, у A и C есть нарушения.</p>
+<p>В C «ноль ошибок» означает только HTTP-ошибки: по определению P2 ответ 200 с потерянными слайдами не ошибка. Если дефектный ответ входил в те же 5 000, доля неполных ответов не меньше 1 / 5 000 = 0,02%, но сколько ответов проверили по Q1, не указано, поэтому долю оценить нельзя. Для Q1 нужен независимый эталон: 30 слайдов, их текст и порядок.</p>
+  </section>
+  <section class="slide" tabindex="-1">
+<h1>Варианты D и E: недостаточно данных — тоже вердикт</h1>
+<p>D: «среднее 0,3 секунды, ошибок нет». Нет p95, числа попыток, профиля, окна и версии. По P1, P2 и Q1 — «недостаточно данных»; общий вывод тот же. Далее запросить профиль, окно, p95, число попыток, определение ошибки, версию и исходные данные. Дефект без отчёта не объявляют.</p>
+<p>E: p95 = 1,00 секунды, 25 ошибок из 5 000 (0,50%), Q1 не проверяли. P1 и P2 соответствуют: граница включена. Q1 — недостаточно данных, положительное заключение не обосновано. Если числа округлены, сверьте исходные: 1,004 секунды уже нарушает P1. Следующая проверка — Q1.</p>
+    <div class="quiz" data-quiz="1">
+      <p class="quiz-question">В отчёте D только «среднее 0,3 с, ошибок нет». Какие статусы корректны?</p>
+      <label class="quiz-option"><input type="radio" name="quiz-1" value="0"> <span>P1, P2 и Q1 — недостаточно данных</span></label>
+      <label class="quiz-option"><input type="radio" name="quiz-1" value="1"> <span>P1 соответствует, P2 соответствует, Q1 недостаточно данных</span></label>
+      <label class="quiz-option"><input type="radio" name="quiz-1" value="2"> <span>P1 не соответствует, P2 соответствует, Q1 недостаточно данных</span></label>
+      <label class="quiz-option"><input type="radio" name="quiz-1" value="3"> <span>P1 и P2 недостаточно данных, Q1 не соответствует</span></label>
+      <div class="quiz-actions">
+        <button type="button" class="quiz-check">Проверить</button>
+        <button type="button" class="quiz-reset" hidden>Сбросить</button>
+      </div>
+      <p class="quiz-result" hidden></p>
+    </div>
+  </section>
+  <section class="slide" tabindex="-1">
+<h1>HTTP 200 не подтверждает результат</h1>
+<p>В отчёте C один ответ пришёл с HTTP 200, но без слайдов 29–30. По определению P2 это не ошибка: код 200. По Q1 — нарушение. Поэтому P2 измеряет доступность и ошибки транспорта, а Q1 — сохранность результата.</p>
+<p>Для Q1 нужен независимый эталон: 30 слайдов, текст и порядок. Два результата одного сборщика недостаточны: он повторит свою ошибку. В реальном konspekt-app /api/build при ошибке отвечает 200 с {ok:false}, при успехе — 200 с {ok:true, slideCount}. «Успех» для P2 и Q1 — разные события: клиент проверяет ok и содержимое.</p>
+    <div class="quiz" data-quiz="2">
+      <p class="quiz-question">Почему k6 с expectedStatuses(200) может не заметить ответ /api/build с {ok:false}?</p>
+      <label class="quiz-option"><input type="radio" name="quiz-2" value="0"> <span>Сервер при ошибке сборки отвечает кодом 500</span></label>
+      <label class="quiz-option"><input type="radio" name="quiz-2" value="1"> <span>Сервер отвечает HTTP 200 с ok:false: для k6 это успех, нужна проверка тела</span></label>
+      <label class="quiz-option"><input type="radio" name="quiz-2" value="2"> <span>k6 не умеет отправлять POST-запросы</span></label>
+      <label class="quiz-option"><input type="radio" name="quiz-2" value="3"> <span>expectedStatuses(200) отключает проверку тела</span></label>
+      <div class="quiz-actions">
+        <button type="button" class="quiz-check">Проверить</button>
+        <button type="button" class="quiz-reset" hidden>Сбросить</button>
+      </div>
+      <p class="quiz-result" hidden></p>
+    </div>
+  </section>
+  <section class="slide" tabindex="-1">
+<h1>k6 и реальный /api/build</h1>
+<p>Реальный контракт: сначала PUT /api/draft с JSON {text, theme}, затем POST /api/build, который собирает сохранённый черновик; тело запроса он игнорирует. http.expectedStatuses(200) сужает ожидаемые коды до 200, потому что по умолчанию k6 считает успешными статусы 200–399. http_req_failed и проверка res.status !== 200 не увидят ни ok:false, ни потерю слайдов: транспорт ответил 200.</p>
+<p>Поэтому отдельно считают бизнес-неуспех. Порог на такую метрику — это Q1 или бизнес-критерий, а не P2. Подсчёт слайдов не проверяет их текст и порядок: для Q1 нужна сверка HTML с независимым эталоном. При жёстком gracefulStop часть попыток может не завершиться; неполный учёт не позволяет объявить P2 выполненным.</p>
+<pre><code>http.setResponseCallback(http.expectedStatuses(200));
+const BASE = __ENV.KONSPEKT_URL; // полный адрес локального сервера
+const res = http.post(BASE + "/api/build", "{}", {
+  headers: { "Content-Type": "application/json" },
+  timeout: "5s",
+});
+const body = res.json();
+const ok = res.status === 200 &amp;&amp; body &amp;&amp; body.ok === true &amp;&amp;
+  body.slideCount === 30;
+businessFailed.add(!ok); // отдельная метрика, не P2</code></pre>
+  </section>
+  <section class="slide" tabindex="-1">
+<h1>Сопоставимость, медленная зависимость и исправление</h1>
+<p>В A и B отличаются сразу две настройки: у A нет отдельного ограничения пула и тайм-аут зависимости 5 секунд, у B пул равен 4 и тайм-аут 2 секунды. По таблице видно, что B укладывается в P1 и P2, но приписать улучшение одной настройке нельзя: нужен отдельный контролируемый эксперимент. При быстрой зависимости 50 мс тайм-аут 2 секунды, скорее всего, вообще не срабатывал. Повторения и разброс между прогонами, одинаковый тёплый или холодный кэш, фоновые процессы и число серий — часть паспорта.</p>
+<p>Отдельный сценарий: необязательная тема оформления замедлилась с 50 мс до 3 секунд при тайм-ауте 5 секунд. Ответ ждёт тему, значит, P1 под угрозой; рост очереди и отказ других функций — пока гипотезы. Предложение ограничить ожидание 500 мс и вернуть полный документ со стандартной темой — не доказательство. План проверки: измерить p95 и ошибки при медленной теме, проверить все 30 слайдов и предупреждение, вернуть норму и проверить восстановление.</p>
+  </section>
+  <section class="slide" tabindex="-1">
+<h1>Наблюдаемость и скорость для пользователя</h1>
+<p>Отчёт об испытании — эксперимент с началом и концом, а наблюдаемость — постоянные сигналы работающего сервиса. В OpenTelemetry на 31.12.2026 метрики, логи и трассы стабильны; у метрик спецификация, API и протокол стабильны, а SDK помечен как mixed; профилирование Profiles пока в статусе alpha/development, поэтому его нельзя подавать как зрелый сигнал наравне с тремя основными. Наблюдаемость помогает заметить проблему и построить гипотезу, но не заменяет испытание.</p>
+<p>Серверный p95 не равен скорости для пользователя. Мост к занятию 13 «Доступность и пользовательское качество» — Core Web Vitals: LCP не больше 2,5 секунды, INP не больше 200 миллисекунд, CLS не больше 0,1, всё по 75-му перцентилю загрузок. INP заменил FID в 2024 году. Это браузерные метрики воспринимаемой скорости, и их считают отдельно от задержки HTTP-запроса.</p>
+  </section>
+  <section class="slide" tabindex="-1">
+<h1>Практика: варианты D и E в парах</h1>
+<p>Парная практика, 6–8 минут. Каждая пара получает два отчёта. D: «среднее 0,3 секунды, ошибок нет» — больше ничего не известно. E: p95 = 1,00 секунды, 25 ошибок из 5 000 попыток, Q1 не проверяли. Заполните таблицу: статус P1, P2 и Q1 для D и E, общий вывод по трём критериям и одну следующую проверку. Сверьтесь с ключом на слайде 9 и объясните, почему «недостаточно данных» — вердикт, а не отказ от оценки.</p>
+<p>Критерии готовности: у D все три статуса «недостаточно данных», названы недостающие данные; у E P1 и P2 «соответствует» с оговоркой о границе и исходных неокруглённых значениях, Q1 «недостаточно данных», положительное заключение не обосновано, следующая проверка — Q1. Типичные ошибки: объявить D дефектным из-за отсутствия p95; назвать E нарушением при 0,50% или 1,00 секунды; написать «всё хорошо» по P1 и P2, забыв Q1.</p>
+  </section>
+  <section class="slide" tabindex="-1">
+<h1>Тренажёры, запись в досье и домашнее задание</h1>
+<p>Флагман: /trainers/index.html#/trainer/t12-load-polygon — «Полигон нагрузки: собери опыт и защити вывод», 13 минут. Короткий: /trainers/index.html#/trainer/t12-three-numbers — «Разминка: три числа честного отчёта», 6 минут. В коротком вы посчитаете среднее и p95 на 12 задержках, верхнюю границу 3/N для нуля ошибок и RPS по закону Литтла.</p>
+<p>Запись в досье: «P1/P2/Q1 для сборки 30 слайдов. Учебные отчёты при 20 пользователях, паузе 1–3 секунды, 1 vCPU / 512 МБ, 10 минутах после прогрева. B: p95 0,94 секунды и 0 ошибок из 4 600 — P1 и P2 соответствуют; Q1 не проверяли — недостаточно данных. A нарушает P1, C нарушает Q1. Следующий шаг для B — сверить все успешные ответы с независимым эталоном 30 слайдов. Ограничение: учебные данные, пик нагрузки, длительная работа и реальный прогон не исследованы». Дома: пройдите короткий тренажёр, если не успели, и пересчитайте статусы для документа на 60 слайдов.</p>
+<p></p>
+  </section>
+</main>
+<script type="application/json" id="quiz-data">[{"correctIndex":2,"options":["Положительное заключение обосновано: P1 и P2 выполнены","Недостаточно данных по всем трём критериям","P1 и P2 соответствуют, но общее заключение не обосновано"],"explanation":"Q1 не проверяли: по нему «недостаточно данных»; подтверждены только P1 и P2."},{"correctIndex":0,"options":["P1, P2 и Q1 — недостаточно данных","P1 соответствует, P2 соответствует, Q1 недостаточно данных","P1 не соответствует, P2 соответствует, Q1 недостаточно данных","P1 и P2 недостаточно данных, Q1 не соответствует"],"explanation":"Без p95, числа попыток и профиля нельзя установить соответствие или нарушение."},{"correctIndex":1,"options":["Сервер при ошибке сборки отвечает кодом 500","Сервер отвечает HTTP 200 с ok:false: для k6 это успех, нужна проверка тела","k6 не умеет отправлять POST-запросы","expectedStatuses(200) отключает проверку тела"],"explanation":"Для k6 важен статус; 200 с ok:false — успешный ответ. Поэтому ok и Q1 проверяют отдельно."}]</script>
+<script>
+(function () {
+  'use strict';
+  var slides = Array.prototype.slice.call(document.querySelectorAll('.slide'));
+  var area = document.getElementById('slide-area');
+  var counter = document.getElementById('counter');
+  var prevBtn = document.getElementById('btn-prev');
+  var nextBtn = document.getElementById('btn-next');
+  var nav = document.getElementById('nav');
+  var current = 0;
+
+  function show(i) {
+    if (slides.length === 0) { return; }
+    current = Math.max(0, Math.min(slides.length - 1, i));
+    slides.forEach(function (s, idx) { s.hidden = idx !== current; });
+    counter.textContent = (current + 1) + ' / ' + slides.length;
+    prevBtn.disabled = current === 0;
+    nextBtn.disabled = current === slides.length - 1;
+    if (area) { area.scrollTop = 0; }
+  }
+
+  prevBtn.addEventListener('click', function () { show(current - 1); slides[current].focus({ preventScroll: true }); });
+  nextBtn.addEventListener('click', function () { show(current + 1); slides[current].focus({ preventScroll: true }); });
+
+  // Стрелки переключают слайды, но не перехватывают ввод в полях, кнопках и квизах.
+  document.addEventListener('keydown', function (e) {
+    if (e.altKey || e.ctrlKey || e.metaKey) { return; }
+    if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') { return; }
+    var t = e.target;
+    if (t && typeof t.closest === 'function' && t.closest('input, textarea, select, button, .quiz')) { return; }
+    e.preventDefault();
+    show(e.key === 'ArrowLeft' ? current - 1 : current + 1);
+  });
+
+  var quizDataEl = document.getElementById('quiz-data');
+  var quizzes = [];
+  if (quizDataEl) {
+    try { quizzes = JSON.parse(quizDataEl.textContent) || []; } catch (err) { quizzes = []; }
+  }
+  quizzes.forEach(function (q, qi) {
+    var root = document.querySelector('[data-quiz="' + qi + '"]');
+    if (!root) { return; }
+    var radios = Array.prototype.slice.call(root.querySelectorAll('input[type="radio"]'));
+    var labels = Array.prototype.slice.call(root.querySelectorAll('.quiz-option'));
+    var checkBtn = root.querySelector('.quiz-check');
+    var resetBtn = root.querySelector('.quiz-reset');
+    var result = root.querySelector('.quiz-result');
+    if (!checkBtn || !resetBtn || !result || radios.length === 0) { return; }
+    checkBtn.addEventListener('click', function () {
+      var chosen = -1;
+      for (var i = 0; i < radios.length; i += 1) { if (radios[i].checked) { chosen = i; break; } }
+      result.className = 'quiz-result';
+      result.hidden = false;
+      if (chosen === -1) {
+        result.classList.add('hint');
+        result.textContent = 'Выберите вариант и нажмите «Проверить».';
+        return;
+      }
+      radios.forEach(function (r) { r.disabled = true; });
+      labels[q.correctIndex].classList.add('is-correct');
+      var ok = chosen === q.correctIndex;
+      if (!ok) { labels[chosen].classList.add('is-wrong'); }
+      result.classList.add(ok ? 'correct' : 'wrong');
+      result.textContent = (ok ? 'Верно. ' : 'Неверно. ') + 'Правильный ответ: ' + q.options[q.correctIndex] + (q.explanation ? ' — ' + q.explanation : '');
+      checkBtn.disabled = true;
+      resetBtn.hidden = false;
+    });
+    resetBtn.addEventListener('click', function () {
+      radios.forEach(function (r) { r.checked = false; r.disabled = false; });
+      labels.forEach(function (l) { l.classList.remove('is-correct'); l.classList.remove('is-wrong'); });
+      result.className = 'quiz-result';
+      result.hidden = true;
+      result.textContent = '';
+      checkBtn.disabled = false;
+      resetBtn.hidden = true;
+    });
+  });
+
+  if (slides.length === 0) {
+    nav.hidden = true;
+    var msg = document.createElement('p');
+    msg.className = 'no-slides';
+    msg.textContent = 'Нет слайдов';
+    if (area) { area.appendChild(msg); }
+  } else {
+    show(0);
+  }
+})();
+</script>
+</body>
+</html>

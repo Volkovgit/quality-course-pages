@@ -1,0 +1,332 @@
+<!DOCTYPE html>
+<html lang="ru" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Безопасность как проверяемое свойство продукта</title>
+<style>
+:root {
+  color-scheme: light;
+  --bg: #f2f4f7; --panel: #ffffff; --text: #1c2430; --muted: #5b6675;
+  --border: #d7dce3; --accent: #2f6fed; --accent-contrast: #ffffff; --code-bg: #eef1f5;
+  --ok-bg: #e6f6e9; --ok-border: #2e9e57; --ok-text: #1d6e3b;
+  --err-bg: #fdeaea; --err-border: #cf4b43; --err-text: #a03a34;
+}
+html[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #12161d; --panel: #1a2029; --text: #e8ecf2; --muted: #9aa5b4;
+  --border: #2b333f; --accent: #5c9bff; --accent-contrast: #0d1420; --code-bg: #232a35;
+  --ok-bg: #17301f; --ok-border: #3ba763; --ok-text: #8fd6a4;
+  --err-bg: #341c1c; --err-border: #c25850; --err-text: #eba9a4;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html, body { height: 100%; }
+body {
+  margin: 0; background: var(--bg); color: var(--text);
+  font: 16px/1.6 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  display: flex; flex-direction: column;
+}
+.topbar {
+  display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
+  padding: 10px 16px; background: var(--panel); border-bottom: 1px solid var(--border);
+}
+.topbar .spacer { flex: 1; }
+.topbar .hint { color: var(--muted); font-size: 0.9em; }
+button {
+  font: inherit; padding: 8px 16px; border-radius: 8px;
+  border: 1px solid var(--border); background: var(--panel); color: var(--text); cursor: pointer;
+}
+button:disabled { opacity: 0.45; cursor: default; }
+button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+input[type="radio"] { accent-color: var(--accent); }
+#counter { color: var(--muted); font-variant-numeric: tabular-nums; }
+#slide-area { flex: 1; overflow: auto; padding: 24px; }
+.slide {
+  max-width: 960px; margin: 0 auto; background: var(--panel);
+  border: 1px solid var(--border); border-radius: 12px; padding: 28px 32px; min-height: 60vh;
+}
+.slide:focus { outline: none; }
+.slide h1 { margin: 0 0 16px; font-size: 1.7em; line-height: 1.3; }
+.slide p { margin: 0 0 12px; white-space: pre-wrap; overflow-wrap: break-word; }
+.slide pre {
+  margin: 0 0 12px; padding: 12px 14px; background: var(--code-bg);
+  border: 1px solid var(--border); border-radius: 8px; overflow: auto;
+}
+.slide pre code {
+  font-family: ui-monospace, SFMono-Regular, Consolas, "Courier New", monospace;
+  font-size: 0.95em; white-space: pre;
+}
+.quiz {
+  border: 1px solid var(--border); border-radius: 10px; background: var(--bg);
+  padding: 14px 16px; margin: 0 0 12px;
+}
+.quiz-question { font-weight: 600; margin: 0 0 8px; }
+.quiz-option {
+  display: flex; align-items: flex-start; gap: 8px;
+  padding: 6px 8px; border-radius: 6px; cursor: pointer;
+}
+.quiz-option.is-correct { background: var(--ok-bg); outline: 1px solid var(--ok-border); }
+.quiz-option.is-wrong { background: var(--err-bg); outline: 1px solid var(--err-border); }
+.quiz-actions { display: flex; gap: 8px; margin-top: 10px; }
+.quiz-result { margin: 10px 0 0; padding: 10px 12px; border-radius: 8px; background: var(--code-bg); }
+.quiz-result.hint { color: var(--muted); }
+.quiz-result.correct { background: var(--ok-bg); border: 1px solid var(--ok-border); color: var(--ok-text); }
+.quiz-result.wrong { background: var(--err-bg); border: 1px solid var(--err-border); color: var(--err-text); }
+.no-slides { text-align: center; color: var(--muted); margin-top: 40px; }
+@media (max-width: 640px) {
+  #slide-area { padding: 12px; }
+  .slide { padding: 18px 16px; border-radius: 10px; min-height: 40vh; }
+  .topbar { padding: 8px 10px; gap: 8px; }
+  .topbar .hint { display: none; }
+  button { padding: 7px 12px; }
+}
+</style>
+</head>
+<body>
+<header class="topbar" id="nav">
+  <button type="button" id="btn-prev">Назад</button>
+  <button type="button" id="btn-next">Далее</button>
+  <span id="counter"></span>
+  <span class="spacer"></span>
+  <span class="hint">Стрелки ← → переключают слайды</span>
+</header>
+<main id="slide-area">
+  <section class="slide" tabindex="-1">
+<h1>Безопасность как проверяемое свойство продукта</h1>
+<p>Сервис «Конспект» получает текст в Markdown и собирает HTML-презентацию. Он умеет сохранять черновик, показывать предпросмотр и публиковать готовую презентацию по ссылке. Функции работают, но это ещё не значит, что продукт качественный.</p>
+<p>Сегодня проверяем, может ли пользователь сделать то, чего продукт не должен разрешать: прочитать чужой черновик, открыть снятую публикацию, заставить страницу выполнить чужой код или получить секрет из сборки. Безопасность здесь — не набор инструментов, а требование, свидетельство и решение о допуске.</p>
+<p>В конце занятия вы составите модель угроз из пяти строк, придумаете две-три негативные проверки, оформите находку и пройдёте тренажёр «Песочница вывода: контекст решает». Все числа и наблюдения в занятии учебные.</p>
+  </section>
+  <section class="slide" tabindex="-1">
+<h1>Активы, угрозы, уязвимости и риск</h1>
+<p>Актив — то, чья потеря, изменение или раскрытие причиняет вред: черновик, публикация, текст автора, токен доступа. Свойства защиты делят на конфиденциальность (посторонний не читает закрытое), целостность (зритель получает авторский текст без подмены) и доступность (тот, кому можно, получает материал).</p>
+<p>Угроза — потенциальное событие, например «посторонний прочитает публикацию». Уязвимость — причина или условие, которое надо подтвердить: «сервер не проверяет токен». Находка — подтверждённый факт с условиями и свидетельством. Риск — сочетание возможности события и тяжести последствий в конкретном контексте. Одно наблюдение может нарушить несколько свойств, поэтому вывод всегда привязан к требованию.</p>
+  </section>
+  <section class="slide" tabindex="-1">
+<h1>Правила R4, S1, S5 и критерии допуска</h1>
+<p>Для учебного сервиса действуют правила. R4: введённые символы &lt;, &gt; и &amp; показываются как текст. S1: черновик недоступен другим. S5: действующая публикация открывается только с её токеном; без токена, с неверным или чужим токеном и после снятия публикации содержимое не выдаётся.</p>
+<p>Модель S1–S5 — проектное расширение занятия, а не реализованный функционал konspekt-app: в реальном приложении один черновик на всех, три кнопки и сервер только на 127.0.0.1. Критерии допуска: нарушение R4, S1 или S5 блокирует выпуск; непроверенное обязательное условие не считается выполненным; исправление обязано сохранить разрешённые функции; остаточные риски перечисляют в заключении. Код ответа при отказе не задан — проверяем отсутствие содержимого. Токен в ссылке — bearer-секрет: кто получил ссылку, тот и читает; нужны стойкая случайность, срок, отзыв, Referrer-Policy: no-referrer и отсутствие токена в логах.</p>
+  </section>
+  <section class="slide" tabindex="-1">
+<h1>Кейс S5: публикация открылась без токена</h1>
+<p>Автор получил ссылку /p/42?s=TA и с правильным токеном увидел свою презентацию. Другой посетитель открыл /p/42 без токена, и по учебному наблюдению сервис выдал содержимое. Правильный просмотр с токеном не проверяет запрет просмотра без него.</p>
+<p>Отсюда следуют негативные проверки для таблицы доступа: без токена, с неверным токеном, с токеном другой публикации, после снятия публикации и разрешённый случай с правильным токеном, чтобы исправление не запретило просмотр всем. Один подтверждённый случай нарушения блокирует учебный выпуск; он не доказывает доступ ко всем публикациям.</p>
+    <div class="quiz" data-quiz="0">
+      <p class="quiz-question">Что подтверждает учебное наблюдение: посетитель без токена открыл /p/42 и получил содержимое?</p>
+      <label class="quiz-option"><input type="radio" name="quiz-0" value="0"> <span>Нарушение R4: символы &lt; и &gt; обработаны как разметка</span></label>
+      <label class="quiz-option"><input type="radio" name="quiz-0" value="1"> <span>Ничего: раз правильная ссылка с токеном открывается, доступ настроен</span></label>
+      <label class="quiz-option"><input type="radio" name="quiz-0" value="2"> <span>Нарушение S5: действующая публикация доступна без токена</span></label>
+      <label class="quiz-option"><input type="radio" name="quiz-0" value="3"> <span>Нарушение S1 и S5: токен был только у автора</span></label>
+      <div class="quiz-actions">
+        <button type="button" class="quiz-check">Проверить</button>
+        <button type="button" class="quiz-reset" hidden>Сбросить</button>
+      </div>
+      <p class="quiz-result" hidden></p>
+    </div>
+  </section>
+  <section class="slide" tabindex="-1">
+<h1>Модель угроз из пяти строк</h1>
+<p>Модель угроз отвечает на вопрос, кто и как может навредить активу и что мы собираемся с этим делать. Пять строк: актив — что теряем; граница доверия — где данные переходят от недоверенной стороны к доверенной; нарушитель — его роль, знания и возможности; сценарий — конкретное действие и наблюдаемое нарушение; контрмера — проверка или механизм, связанный с требованием.</p>
+<p>Пример для S5. Актив: публикация автора. Граница доверия: браузер посетителя → сервер выдачи. Нарушитель: посторонний, знает номер публикации, не знает токен. Сценарий: запрос /p/42 без токена получает содержимое. Контрмера: до выдачи проверить состояние публикации и токен именно этой публикации. Строка «нарушитель» важна: без неё непонятно, от кого защищаемся.</p>
+  </section>
+  <section class="slide" tabindex="-1">
+<h1>XSS: innerHTML исполняет строку, textContent — нет</h1>
+<p>По R4 строка &lt;b&gt;важно&lt;/b&gt; должна быть видна вместе с тегами. Если браузер превратил её в жирный текст, требование уже нарушено, даже когда никакой код не выполнился. Хуже, когда строка попадает в innerHTML: браузер разбирает её как разметку и может исполнить внедрённый сценарий. Это XSS — выполнение чужого сценария в странице, которой доверяет пользователь. Локальный случай, где опасное свойство innerHTML достигается из поля ввода без сервера, называют DOM-based XSS.</p>
+<p>Разберём учебный стенд из старой редакции (example.html): поле ввода, кнопка «Предпросмотр» и div #preview. Строка вывода в нём одна:</p>
+<pre><code>const value = document.getElementById("src").value;
+document.getElementById("preview").innerHTML = value;</code></pre>
+<p>Если ввести &lt;img src=x onerror="document.body.style.background='#f66'; document.title='XSS сработал'"&gt;, изображение не загрузится, обработчик выполнится, фон станет розовым, а заголовок вкладки изменится. Проверка 31.12.2026 в Chromium это подтвердила. С textContent строка выводится целиком, элемент не создаётся, код не исполняется.</p>
+  </section>
+  <section class="slide" tabindex="-1">
+<h1>Контекст решает: где достаточно escapeHtml</h1>
+<p>Одна и та же функция экранирования не защищает любое место вывода. В текстовом узле достаточно заменить &amp;, &lt; и &gt; — это делает escapeHtml из renderB. В атрибуте вроде title="..." кавычка закрывает атрибут, поэтому нужны также " и ' или запись через setAttribute. Для href опасна схема javascript:, поэтому нужен разбор через new URL и белый список схем http, https, mailto, а не чёрный список.</p>
+<p>В JSON внутри script нельзя вставлять данные как есть: строка &lt;/script&gt; закроет тег, поэтому в builder.js делают JSON.stringify и заменяют &lt; на \u003c. escapeHtml из renderB экранирует ровно &amp;, &lt; и &gt;; в текущем builder.js этого достаточно, потому что результат попадает только в h1, p и span, а в атрибуты идут проверенные theme и числа. Для title="${v}" или href этой функции уже мало. Чёрного списка script недостаточно: payload со слайда 6 слова script не содержит.</p>
+<pre><code>function escapeHtml(s) {
+  return s.replace(/&amp;/g, '&amp;amp;').replace(/&lt;/g, '&amp;lt;').replace(/&gt;/g, '&amp;gt;');
+}</code></pre>
+  </section>
+  <section class="slide" tabindex="-1">
+<h1>Реальный konspekt-app: JSON квиза и песочница</h1>
+<p>В builder.js вопрос, варианты и пояснение проходят escapeHtml и попадают в текстовые узлы. Правильный ответ не выводится в разметку до проверки, но хранится в HTML в script type="application/json": от DevTools его не скрыть, для учебного квиза это нормально. Чтобы строка &lt;/script&gt;&lt;script&gt; в варианте не разорвала скрипт, &lt; заменяют на \u003c; JSON.parse возвращает исходную строку.</p>
+<p>Предпросмотр вынесен в iframe с sandbox="allow-scripts" без allow-same-origin: скрипт из srcdoc не получит доступ к DOM и хранилищу родителя. Это defense in depth, а не замена экранированию. Сервер слушает 127.0.0.1, статику отдаёт по белому списку, тело ограничено 5 МБ; авторизации нет.</p>
+    <div class="quiz" data-quiz="1">
+      <p class="quiz-question">Зачем в builder.js заменяют &lt; на \u003c в JSON квиза?</p>
+      <label class="quiz-option"><input type="radio" name="quiz-1" value="0"> <span>Чтобы JSON разбирался быстрее</span></label>
+      <label class="quiz-option"><input type="radio" name="quiz-1" value="1"> <span>Чтобы &lt;/script&gt; в варианте не закрыл тег script и не сломал разметку</span></label>
+      <label class="quiz-option"><input type="radio" name="quiz-1" value="2"> <span>Чтобы скрыть правильный ответ от ученика</span></label>
+      <div class="quiz-actions">
+        <button type="button" class="quiz-check">Проверить</button>
+        <button type="button" class="quiz-reset" hidden>Сбросить</button>
+      </div>
+      <p class="quiz-result" hidden></p>
+    </div>
+  </section>
+  <section class="slide" tabindex="-1">
+<h1>Зависимости и SBOM: знать состав выпуска</h1>
+<p>Современный продукт почти всегда содержит чужие пакеты, и транзитивные зависимости тоже входят в выпуск. package-lock.json фиксирует граф и контрольные суммы; команда npm ci ставит строго по lockfile, удаляет node_modules и падает при расхождении с package.json. npm install может пересчитать lockfile и подтянуть новые версии, поэтому в CI используется npm ci.</p>
+<p>SBOM — перечень компонентов и версий в стандартном формате, например CycloneDX или SPDX. Он полезен, только если привязан к конкретной сборке: список прошлой версии не описывает текущую. npm audit и база OSV подсказывают известные уязвимости, включая транзитивные, но выдают и неприменимые случаи; «0 vulnerabilities» не равно «безопасно». SCA сверяет состав с уязвимостями, SAST ищет опасные пути в коде, DAST проверяет работающее приложение; сигнал сканера — не находка, возможны ложные срабатывания и пропуски. CVSS — техническая оценка уязвимости, а не приоритет бизнеса; ручной пентест и фаззинг дополняют сканеры. В konspekt-app runtime-зависимостей нет, а devDependencies закреплены точными версиями.</p>
+  </section>
+  <section class="slide" tabindex="-1">
+<h1>Происхождение сборки, SLSA и provenance</h1>
+<p>SBOM отвечает, что внутри, а provenance — откуда артефакт и как он собран. Спецификация SLSA v1.2 имеет статус Approved и описывает уровни и требования к происхождению сборки и исходников. npm provenance при публикации подписывает аттестацию через Sigstore и пишет её в прозрачный журнал; по документации npm provenance подтверждает связь с исходниками и сборкой, но не гарантирует отсутствие вредоносного кода.</p>
+<p>Отдельная угроза — dependency confusion: внутреннее имя пакета может быть свободно в публичном реестре, и злоумышленник займёт его. Защита — приватный реестр и scope, проверка источника, lockfile. В CI konspekt-app все actions закреплены полными SHA, права ограничены contents: read, а права pages: write и id-token: write выданы только задаче deploy. Скрипт check-public-files сверяет индекс Git с белым списком путей и падает при лишнем файле; это контроль состава, а не сканер секретов.</p>
+  </section>
+  <section class="slide" tabindex="-1">
+<h1>Slopsquatting: выдуманные пакеты от LLM</h1>
+<p>Языковая модель может предложить несуществующий пакет. Если злоумышленник заранее зарегистрирует имя в публичном реестре, установка станет атакой; это slopsquatting. Spracklen et al. (USENIX Security 2025) проверили 16 LLM и 576 000 примеров: у коммерческих моделей доля выдуманных пакетов была не меньше 5,2%, у открытых до 21,7%, найдено 205 474 уникальных имени.</p>
+<p>Это результат для конкретных моделей и промптов, а не универсальная константа. Перед добавлением зависимости проверяют имя, источник и версию, закрепляют её в lockfile и не ставят пакет вслепую по ответу модели.</p>
+    <div class="quiz" data-quiz="2">
+      <p class="quiz-question">Как корректно использовать 21,7% из исследования Spracklen et al. (USENIX Security 2025)?</p>
+      <label class="quiz-option"><input type="radio" name="quiz-2" value="0"> <span>Как результат для 16 моделей и 576 000 примеров: проверять пакеты по реестру и lockfile</span></label>
+      <label class="quiz-option"><input type="radio" name="quiz-2" value="1"> <span>Как универсальную долю выдуманных пакетов у любой LLM</span></label>
+      <label class="quiz-option"><input type="radio" name="quiz-2" value="2"> <span>Как долю вредоносных пакетов в реестре</span></label>
+      <div class="quiz-actions">
+        <button type="button" class="quiz-check">Проверить</button>
+        <button type="button" class="quiz-reset" hidden>Сбросить</button>
+      </div>
+      <p class="quiz-result" hidden></p>
+    </div>
+  </section>
+  <section class="slide" tabindex="-1">
+<h1>Секреты: .gitignore не стирает историю</h1>
+<p>Секрет — ключ API, токен или пароль. Серверный ключ не должен попадать зрителю: если сборщик подставил переменную окружения в клиентский JavaScript, секрет увидит любой. Проверяют итоговые файлы, source maps и доступные журналы; в свидетельстве указывают место раскрытия и замаскированное значение.</p>
+<p>В репозитории секреты не коммитят, но .gitignore не спасает уже отслеживаемый файл и историю. В konspekt-app .gitignore исключает .env, ключи и secrets, а check-public-files не пускает в публичный репозиторий лишние пути. Это не сканер секретов: секрет внутри разрешённого файла он не найдёт, поэтому нужны сканирование и ротация. Публичные префиксы вроде VITE_ или NEXT_PUBLIC_ означают, что значение попадёт в клиент. После утечки ключ отзывают, устраняют источник и проверяют новую сборку.</p>
+  </section>
+  <section class="slide" tabindex="-1">
+<h1>OWASP Top 10:2025 — карта рисков</h1>
+<p>OWASP Top 10:2025 — финальная действующая редакция на 31.12.2026. Это карта распространённых рисков для осведомлённости, а не чек-лист и не доказательство защищённости. По сравнению с 2021 годом A02 Security Misconfiguration поднялась с 5-го места на 2-е, A03 Software Supply Chain Failures стала отдельной категорией, A10 Mishandling of Exceptional Conditions — новая, SSRF вошла в A01, A07 и A09 переименованы.</p>
+<pre><code>A01 Broken Access Control (включая SSRF)
+A02 Security Misconfiguration
+A03 Software Supply Chain Failures
+A04 Cryptographic Failures
+A05 Injection
+A06 Insecure Design
+A07 Authentication Failures
+A08 Software or Data Integrity Failures
+A09 Security Logging and Alerting Failures
+A10 Mishandling of Exceptional Conditions</code></pre>
+    <div class="quiz" data-quiz="3">
+      <p class="quiz-question">Какая новая категория OWASP Top 10:2025 охватывает обработку исключительных состояний?</p>
+      <label class="quiz-option"><input type="radio" name="quiz-3" value="0"> <span>A03 Software Supply Chain Failures</span></label>
+      <label class="quiz-option"><input type="radio" name="quiz-3" value="1"> <span>A07 Authentication Failures</span></label>
+      <label class="quiz-option"><input type="radio" name="quiz-3" value="2"> <span>A02 Security Misconfiguration</span></label>
+      <label class="quiz-option"><input type="radio" name="quiz-3" value="3"> <span>A10 Mishandling of Exceptional Conditions</span></label>
+      <div class="quiz-actions">
+        <button type="button" class="quiz-check">Проверить</button>
+        <button type="button" class="quiz-reset" hidden>Сбросить</button>
+      </div>
+      <p class="quiz-result" hidden></p>
+    </div>
+  </section>
+  <section class="slide" tabindex="-1">
+<h1>Мост: OWASP LLM 2026 и Agentic Top 10 2026</h1>
+<p>Промпт-инъекция — не XSS: в XSS есть синтаксис, который экранируют, а в LLM данные и инструкции обрабатывает одна модель, и надёжной границы «данные против команды» нет. Редакция OWASP Top 10 for LLM Applications 2026 включает: Prompt Injection; Sensitive Information Disclosure; Excessive Agency; Supply Chain; Data and Model Poisoning; Unbounded Consumption; Misinformation; Hidden Context Exposure; Vector and Embedding Weaknesses; Improper Output Handling. Старый адрес /llm-top-10/ отдаёт архив 2025 года.</p>
+<p>Рядом опубликован OWASP Top 10 for Agentic Applications 2026: ASI01 Agent Goal Hijack, ASI02 Tool Misuse and Exploitation, ASI03 Identity and Privilege Abuse, ASI04 Agentic Supply Chain Vulnerabilities, ASI05 Unexpected Code Execution (RCE), ASI06 Memory &amp; Context Poisoning, ASI07 Insecure Inter-Agent Communication, ASI08 Cascading Failures, ASI09 Human-Agent Trust Exploitation, ASI10 Rogue Agents. Для агента с правами важны least privilege, белый список инструментов, подтверждение опасных действий и проверка побочных эффектов.</p>
+  </section>
+  <section class="slide" tabindex="-1">
+<h1>Находка из пяти полей и повторная проверка</h1>
+<p>Находка должна обосновывать решение, а не пересказывать сигнал сканера. Пять полей: требование и свидетельство (версия, полный ввод, шаги, ожидание и факт); условия (кто, с каким доступом, где и в каком состоянии); последствия и приоритет (подтверждённый вред отдельно от возможного масштаба); исправление для конкретного места; повторная проверка на новой версии, включая разрешённый случай.</p>
+<p>Пример по S5. Требование и свидетельство: по учебному наблюдению публикация 42 выдана без токена, реальная версия неизвестна. Условия: посетителю известен номер, токена нет. Последствия: раскрыта одна публикация, нарушено обязательное правило, значит учебный выпуск блокируется; доступ ко всем публикациям не доказан. Исправление: на сервере выдачи проверять состояние и токен запрошенной публикации. Повторная проверка: все случаи таблицы доступа плюс сохранение разрешённого просмотра с токеном.</p>
+<p>Подтверждённое нарушение R4, S1 или S5 — дефект. Отсутствие результата — пробел проверки, а не успех и не дефект. Доступ Бориса по переданной Анной ссылке допустим по S5: персональных прав модель не обещает.</p>
+  </section>
+  <section class="slide" tabindex="-1">
+<h1>Практика, тренажёры и домашнее задание</h1>
+<p>Практика в парах, 7–8 минут. Для учебного сервиса публикаций составьте модель угроз из пяти строк для S5, две-три негативные проверки из таблицы доступа и находку из пяти полей. Решите, допускать ли учебный выпуск, и назовите одну следующую проверку. Критерии: в модели названы актив, граница доверия, нарушитель, сценарий и контрмера; проверки включают разрешённый случай; в находке есть свидетельство, условия, последствия, исправление и повторная проверка; вывод не шире данных.</p>
+<p>Флагманский тренажёр: /trainers/index.html#/trainer/t11-render-sandbox — «Песочница вывода: контекст решает», 13 минут. Короткий тренажёр: /trainers/index.html#/trainer/t11-threat-model — «Модель угроз и находка S5», 6 минут.</p>
+<p>Запишите в досье качества: требование или риск, метод проверки, ожидание и наблюдение, условия и версию, ограничение вывода, решение. Дома: пройдите короткий тренажёр, если не успели в аудитории, и принесите одну негативную проверку для своего проекта.</p>
+<p></p>
+  </section>
+</main>
+<script type="application/json" id="quiz-data">[{"correctIndex":2,"options":["Нарушение R4: символы \u003c и > обработаны как разметка","Ничего: раз правильная ссылка с токеном открывается, доступ настроен","Нарушение S5: действующая публикация доступна без токена","Нарушение S1 и S5: токен был только у автора"],"explanation":"S5 требует не выдавать содержимое без токена. Подтверждён один случай; остальные условия S5 и S1 не проверены."},{"correctIndex":1,"options":["Чтобы JSON разбирался быстрее","Чтобы \u003c/script> в варианте не закрыл тег script и не сломал разметку","Чтобы скрыть правильный ответ от ученика"],"explanation":"Замена не даёт \u003c/script> разорвать script; ответ всё равно виден в HTML."},{"correctIndex":0,"options":["Как результат для 16 моделей и 576 000 примеров: проверять пакеты по реестру и lockfile","Как универсальную долю выдуманных пакетов у любой LLM","Как долю вредоносных пакетов в реестре"],"explanation":"Это верхняя наблюдённая доля у открытых моделей, а не универсальная константа; пакет проверяют по реестру, источнику и lockfile."},{"correctIndex":3,"options":["A03 Software Supply Chain Failures","A07 Authentication Failures","A02 Security Misconfiguration","A10 Mishandling of Exceptional Conditions"],"explanation":"A10 — новая категория 2025 про ошибки и исключения; A03 — про поставку."}]</script>
+<script>
+(function () {
+  'use strict';
+  var slides = Array.prototype.slice.call(document.querySelectorAll('.slide'));
+  var area = document.getElementById('slide-area');
+  var counter = document.getElementById('counter');
+  var prevBtn = document.getElementById('btn-prev');
+  var nextBtn = document.getElementById('btn-next');
+  var nav = document.getElementById('nav');
+  var current = 0;
+
+  function show(i) {
+    if (slides.length === 0) { return; }
+    current = Math.max(0, Math.min(slides.length - 1, i));
+    slides.forEach(function (s, idx) { s.hidden = idx !== current; });
+    counter.textContent = (current + 1) + ' / ' + slides.length;
+    prevBtn.disabled = current === 0;
+    nextBtn.disabled = current === slides.length - 1;
+    if (area) { area.scrollTop = 0; }
+  }
+
+  prevBtn.addEventListener('click', function () { show(current - 1); slides[current].focus({ preventScroll: true }); });
+  nextBtn.addEventListener('click', function () { show(current + 1); slides[current].focus({ preventScroll: true }); });
+
+  // Стрелки переключают слайды, но не перехватывают ввод в полях, кнопках и квизах.
+  document.addEventListener('keydown', function (e) {
+    if (e.altKey || e.ctrlKey || e.metaKey) { return; }
+    if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') { return; }
+    var t = e.target;
+    if (t && typeof t.closest === 'function' && t.closest('input, textarea, select, button, .quiz')) { return; }
+    e.preventDefault();
+    show(e.key === 'ArrowLeft' ? current - 1 : current + 1);
+  });
+
+  var quizDataEl = document.getElementById('quiz-data');
+  var quizzes = [];
+  if (quizDataEl) {
+    try { quizzes = JSON.parse(quizDataEl.textContent) || []; } catch (err) { quizzes = []; }
+  }
+  quizzes.forEach(function (q, qi) {
+    var root = document.querySelector('[data-quiz="' + qi + '"]');
+    if (!root) { return; }
+    var radios = Array.prototype.slice.call(root.querySelectorAll('input[type="radio"]'));
+    var labels = Array.prototype.slice.call(root.querySelectorAll('.quiz-option'));
+    var checkBtn = root.querySelector('.quiz-check');
+    var resetBtn = root.querySelector('.quiz-reset');
+    var result = root.querySelector('.quiz-result');
+    if (!checkBtn || !resetBtn || !result || radios.length === 0) { return; }
+    checkBtn.addEventListener('click', function () {
+      var chosen = -1;
+      for (var i = 0; i < radios.length; i += 1) { if (radios[i].checked) { chosen = i; break; } }
+      result.className = 'quiz-result';
+      result.hidden = false;
+      if (chosen === -1) {
+        result.classList.add('hint');
+        result.textContent = 'Выберите вариант и нажмите «Проверить».';
+        return;
+      }
+      radios.forEach(function (r) { r.disabled = true; });
+      labels[q.correctIndex].classList.add('is-correct');
+      var ok = chosen === q.correctIndex;
+      if (!ok) { labels[chosen].classList.add('is-wrong'); }
+      result.classList.add(ok ? 'correct' : 'wrong');
+      result.textContent = (ok ? 'Верно. ' : 'Неверно. ') + 'Правильный ответ: ' + q.options[q.correctIndex] + (q.explanation ? ' — ' + q.explanation : '');
+      checkBtn.disabled = true;
+      resetBtn.hidden = false;
+    });
+    resetBtn.addEventListener('click', function () {
+      radios.forEach(function (r) { r.checked = false; r.disabled = false; });
+      labels.forEach(function (l) { l.classList.remove('is-correct'); l.classList.remove('is-wrong'); });
+      result.className = 'quiz-result';
+      result.hidden = true;
+      result.textContent = '';
+      checkBtn.disabled = false;
+      resetBtn.hidden = true;
+    });
+  });
+
+  if (slides.length === 0) {
+    nav.hidden = true;
+    var msg = document.createElement('p');
+    msg.className = 'no-slides';
+    msg.textContent = 'Нет слайдов';
+    if (area) { area.appendChild(msg); }
+  } else {
+    show(0);
+  }
+})();
+</script>
+</body>
+</html>

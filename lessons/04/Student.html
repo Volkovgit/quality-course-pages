@@ -1,0 +1,356 @@
+<!DOCTYPE html>
+<html lang="ru" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Требования: источники, User Story, AC и NFR</title>
+<style>
+:root {
+  color-scheme: light;
+  --bg: #f2f4f7; --panel: #ffffff; --text: #1c2430; --muted: #5b6675;
+  --border: #d7dce3; --accent: #2f6fed; --accent-contrast: #ffffff; --code-bg: #eef1f5;
+  --ok-bg: #e6f6e9; --ok-border: #2e9e57; --ok-text: #1d6e3b;
+  --err-bg: #fdeaea; --err-border: #cf4b43; --err-text: #a03a34;
+}
+html[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #12161d; --panel: #1a2029; --text: #e8ecf2; --muted: #9aa5b4;
+  --border: #2b333f; --accent: #5c9bff; --accent-contrast: #0d1420; --code-bg: #232a35;
+  --ok-bg: #17301f; --ok-border: #3ba763; --ok-text: #8fd6a4;
+  --err-bg: #341c1c; --err-border: #c25850; --err-text: #eba9a4;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html, body { height: 100%; }
+body {
+  margin: 0; background: var(--bg); color: var(--text);
+  font: 16px/1.6 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  display: flex; flex-direction: column;
+}
+.topbar {
+  display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
+  padding: 10px 16px; background: var(--panel); border-bottom: 1px solid var(--border);
+}
+.topbar .spacer { flex: 1; }
+.topbar .hint { color: var(--muted); font-size: 0.9em; }
+button {
+  font: inherit; padding: 8px 16px; border-radius: 8px;
+  border: 1px solid var(--border); background: var(--panel); color: var(--text); cursor: pointer;
+}
+button:disabled { opacity: 0.45; cursor: default; }
+button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+input[type="radio"] { accent-color: var(--accent); }
+#counter { color: var(--muted); font-variant-numeric: tabular-nums; }
+#slide-area { flex: 1; overflow: auto; padding: 24px; }
+.slide {
+  max-width: 960px; margin: 0 auto; background: var(--panel);
+  border: 1px solid var(--border); border-radius: 12px; padding: 28px 32px; min-height: 60vh;
+}
+.slide:focus { outline: none; }
+.slide h1 { margin: 0 0 16px; font-size: 1.7em; line-height: 1.3; }
+.slide p { margin: 0 0 12px; white-space: pre-wrap; overflow-wrap: break-word; }
+.slide pre {
+  margin: 0 0 12px; padding: 12px 14px; background: var(--code-bg);
+  border: 1px solid var(--border); border-radius: 8px; overflow: auto;
+}
+.slide pre code {
+  font-family: ui-monospace, SFMono-Regular, Consolas, "Courier New", monospace;
+  font-size: 0.95em; white-space: pre;
+}
+.quiz {
+  border: 1px solid var(--border); border-radius: 10px; background: var(--bg);
+  padding: 14px 16px; margin: 0 0 12px;
+}
+.quiz-question { font-weight: 600; margin: 0 0 8px; }
+.quiz-option {
+  display: flex; align-items: flex-start; gap: 8px;
+  padding: 6px 8px; border-radius: 6px; cursor: pointer;
+}
+.quiz-option.is-correct { background: var(--ok-bg); outline: 1px solid var(--ok-border); }
+.quiz-option.is-wrong { background: var(--err-bg); outline: 1px solid var(--err-border); }
+.quiz-actions { display: flex; gap: 8px; margin-top: 10px; }
+.quiz-result { margin: 10px 0 0; padding: 10px 12px; border-radius: 8px; background: var(--code-bg); }
+.quiz-result.hint { color: var(--muted); }
+.quiz-result.correct { background: var(--ok-bg); border: 1px solid var(--ok-border); color: var(--ok-text); }
+.quiz-result.wrong { background: var(--err-bg); border: 1px solid var(--err-border); color: var(--err-text); }
+.no-slides { text-align: center; color: var(--muted); margin-top: 40px; }
+@media (max-width: 640px) {
+  #slide-area { padding: 12px; }
+  .slide { padding: 18px 16px; border-radius: 10px; min-height: 40vh; }
+  .topbar { padding: 8px 10px; gap: 8px; }
+  .topbar .hint { display: none; }
+  button { padding: 7px 12px; }
+}
+</style>
+</head>
+<body>
+<header class="topbar" id="nav">
+  <button type="button" id="btn-prev">Назад</button>
+  <button type="button" id="btn-next">Далее</button>
+  <span id="counter"></span>
+  <span class="spacer"></span>
+  <span class="hint">Стрелки ← → переключают слайды</span>
+</header>
+<main id="slide-area">
+  <section class="slide" tabindex="-1">
+<h1>Требования: источники, User Story, AC и NFR</h1>
+<p>Требование — это не пожелание в чате, а договорённость, по которой можно проверить результат. Сегодня разберём, откуда берутся требования, как проводить интервью, как записывать User Story и критерии приёмки, чем AC отличается от DoD и что делает NFR проверяемым.</p>
+<p>Опора — учебный продукт «движок курсов» (konspekt-app): Markdown-конспект превращается в автономную HTML-презентацию. На нём же построены тренажёры занятия.</p>
+<p>К концу пары у вас должны быть: 3–5 фактов с источниками, одна User Story с AC и один измеримый NFR.</p>
+  </section>
+  <section class="slide" tabindex="-1">
+<h1>Mars Climate Orbiter: что установила комиссия</h1>
+<p>10 ноября 1999 года комиссия NASA (MIB) опубликовала отчёт о потере Mars Climate Orbiter. Причина — не в бортовом компьютере. Наземная спецификация SIS требовала, чтобы наземное ПО SM_FORCES записывало результаты в файл в ньютон-секундах (N·s).</p>
+<p>Фактически SM_FORCES записывало в файл значения в фунт-силах-секундах (lbf·s). Ошибка была только в наземном ПО: бортовое ПО считало корректно. Файл с неверными единицами уходил в модели траектории, и ошибка накапливалась от манёвра к манёвру.</p>
+<p>По плану первая перицентрическая высота после TCM-4 составляла 226 км. Послеполётная оценка — 57 км, что слишком мало для выживания аппарата. Аппарат был потерян; MIB не делает однозначного вывода: аппарат либо разрушен в атмосфере, либо ушёл на гелиоцентрическую орбиту.</p>
+  </section>
+  <section class="slide" tabindex="-1">
+<h1>Урок MCO: оракул был, его не сверили</h1>
+<p>Спецификация SIS существовала и задавала единицы; в отчёте сказано, что её не выполнили и использовали не так, как задумано. Наземное ПО и его проверка (V&amp;V) не поймали расхождение единиц. Это не история «код был правильный, а дефект только в требовании»: ошибка была в кодировании наземного ПО.</p>
+<p>Сигналы были: обсуждались высоты 150–170 км и 110 км, TCM-5 обсуждали, но не выполнили. Комиссия назвала среди причин недостаточную коммуникацию и неполное понимание критичности.</p>
+<p>Главный вывод для QA: оракул (SIS) существовал, но фактический результат не сравнили с ним сквозным образом. Требование без проверки на стыке — надежда, а не гарантия.</p>
+  </section>
+  <section class="slide" tabindex="-1">
+<h1>Пирамида требований и источники</h1>
+<p>Бизнес-требования отвечают на вопрос «зачем»: например, «собирать презентации без ручной вёрстки». Пользовательские описывают, кто и что делает: «автор проверяет себя квизом на слайде». Функциональные и системные — что делает система и как требования распределены по компонентам: «строки конспекта превращаются в абзацы, разделитель --- делит слайды».</p>
+<p>Нефункциональные требования (NFR) проходят вертикально: насколько хорошо система делает это — быстро, надёжно, безопасно. Отдельно живут ограничения и бизнес-правила: «работает офлайн с диска», «без хранения персональных данных».</p>
+<p>У каждого требования фиксируем источник: карточку заказчика, документ и раздел, статью закона или метрику. Заказчик — не единственный источник: есть ещё наблюдение, данные, обратная связь, конкуренты и регуляторика.</p>
+  </section>
+  <section class="slide" tabindex="-1">
+<h1>Шесть техник сбора требований</h1>
+<p>• Интервью — один на один, чтобы понять боль и контекст.</p>
+<p>• Наблюдение — смотреть, как человек работает на самом деле, а не как рассказывает.</p>
+<p>• Анкетирование — когда людей много и надо проверить гипотезу.</p>
+<p>• Воркшоп — когда нужно собрать идеи или столкнуть интересы подразделений.</p>
+<p>• Прототип — когда заказчик «не знает, пока не увидит».</p>
+<p>• Анализ документов и конкурентов — не изобретать то, что уже описано.</p>
+<p>Техники комбинируются: начали с документов, уточнили на интервью, проверили анкетой. Гипотезу «студенты читают с телефона» нельзя выдавать за факт: её надо измерить.</p>
+    <div class="quiz" data-quiz="0">
+      <p class="quiz-question">Заказчик говорит: «Не знаю, чего хочу, пока не увижу». Какая техника подходит лучше всего?</p>
+      <label class="quiz-option"><input type="radio" name="quiz-0" value="0"> <span>Анкетирование</span></label>
+      <label class="quiz-option"><input type="radio" name="quiz-0" value="1"> <span>Прототип</span></label>
+      <label class="quiz-option"><input type="radio" name="quiz-0" value="2"> <span>Анализ документов</span></label>
+      <label class="quiz-option"><input type="radio" name="quiz-0" value="3"> <span>Наблюдение</span></label>
+      <div class="quiz-actions">
+        <button type="button" class="quiz-check">Проверить</button>
+        <button type="button" class="quiz-reset" hidden>Сбросить</button>
+      </div>
+      <p class="quiz-result" hidden></p>
+    </div>
+  </section>
+  <section class="slide" tabindex="-1">
+<h1>Пять правил интервью</h1>
+<p>• Спрашивайте про проблему, а не про решение. «Нужна кнопка» — это решение; вопрос «что вам сейчас мешает?» открывает боль.</p>
+<p>• Лучший вопрос — «как вы решаете это сейчас?». Он безопасен и показывает реальный процесс.</p>
+<p>• Заказчик говорит решениями — докопайтесь до боли с помощью «пяти почему»: «нужна нейросеть» → «оформление занимает два дня».</p>
+<p>• «Часто», «много», «быстро» — не ответы. Уточняйте: сколько раз, из скольких человек, сколько секунд.</p>
+<p>• Уточняйте масштаб и спрашивайте: «Что будет, если мы этого не сделаем?»</p>
+<p>Факт — то, что можно проверить и записать с источником; фича — ваше предложение решения. Требование остаётся гипотезой, пока пользователь не сделал то, что хотел.</p>
+  </section>
+  <section class="slide" tabindex="-1">
+<h1>User Story: роль, действие, ценность</h1>
+<p>Формат: «Как &lt;роль&gt;, я хочу &lt;действие&gt;, чтобы &lt;ценность&gt;». Роль конкретная: автор курса, студент, преподаватель. Действие — глагол. Ценность объясняет, зачем это пользователю; если ценность не формулируется, возможно, фича не нужна.</p>
+<p>Плохо: «Сделать красивый редактор» — непонятно, для кого и когда готово. Плохо: «Как пользователь, хочу, чтобы работало быстро» — роль размыта, а «быстро» неизмеримо. Хорошо: «Как автор, я хочу скачать один HTML-файл, чтобы открыть презентацию без интернета».</p>
+<p>User Story — карточка для разговора, а не полная спецификация. Полезно помнить 3C: Card (карточка), Conversation (разговор), Confirmation (подтверждение критериями). В шаблоне фиксируйте источник: «Источник: F1».</p>
+  </section>
+  <section class="slide" tabindex="-1">
+<h1>INVEST — эвристика, а не закон</h1>
+<p>INVEST (Билл Уэйк, 2003) — быстрый чек-лист истории: Independent, Negotiable, Valuable, Estimable, Small, Testable. Это вопросы для разговора, а не догма.</p>
+<p>• Independent: историю можно сделать, не дожидаясь соседней.</p>
+<p>• Negotiable: детали обсуждаются, а не диктуются.</p>
+<p>• Valuable: пользу получает пользователь или бизнес.</p>
+<p>• Estimable: команда может хотя бы грубо оценить объём.</p>
+<p>• Small: помещается в одну итерацию.</p>
+<p>• Testable: можно однозначно сказать «сделано» или «нет».</p>
+<p>В регулируемых доменах истории не запрещены, но одних историй недостаточно: нужны формальные требования, трассировка и доказательства верификации.</p>
+    <div class="quiz" data-quiz="1">
+      <p class="quiz-question">История: «Как система, я хочу кэшировать слайды». Что здесь главная проблема?</p>
+      <label class="quiz-option"><input type="radio" name="quiz-1" value="0"> <span>История слишком большая — нарушена буква S</span></label>
+      <label class="quiz-option"><input type="radio" name="quiz-1" value="1"> <span>Нарушена буква I — есть зависимость</span></label>
+      <label class="quiz-option"><input type="radio" name="quiz-1" value="2"> <span>История корректна: кэш ускоряет сборку</span></label>
+      <label class="quiz-option"><input type="radio" name="quiz-1" value="3"> <span>Роль «система» — не пользователь, а кэш — решение, а не ценность</span></label>
+      <div class="quiz-actions">
+        <button type="button" class="quiz-check">Проверить</button>
+        <button type="button" class="quiz-reset" hidden>Сбросить</button>
+      </div>
+      <p class="quiz-result" hidden></p>
+    </div>
+  </section>
+  <section class="slide" tabindex="-1">
+<h1>AC: Given / When / Then</h1>
+<p>Критерии приёмки (AC) — условия, при которых конкретная история считается сделанной. Их пишут до разработки и вместе: аналитик, разработчик, тестировщик. Формат примера поведения: Given (дано: состояние и данные), When (когда: действие), Then (тогда: наблюдаемый результат).</p>
+<p>Пример для истории «разделять слайды разделителем ---»: Given файл с тремя блоками и двумя разделителями, When движок собирает презентацию, Then получается три слайда в исходном порядке.</p>
+<p>AC заставляет находить границы до кода: что если разделителя нет? что если два подряд? что если он внутри блока кода? В реальном движке пустой сегмент не создаёт слайд, а разделитель с пробелами вокруг остаётся абзацем.</p>
+  </section>
+  <section class="slide" tabindex="-1">
+<h1>AC, DoD и тест-кейс: не одно и то же</h1>
+<p>AC относятся к одной истории: что должно быть истинно, чтобы она была принята. Definition of Done — общий для команды чек-лист, который применяется к каждому элементу бэклога: тесты прошли, ревью сделано, документация обновлена.</p>
+<p>AC — будущий оракул приёмки. Тест-кейс реализует AC шагами, данными и проверками, но AC не равен тест-кейсу. Gherkin — синтаксис исполняемых сценариев; AC может быть списком правил или таблицей.</p>
+<p>Эвристики «1–3 AC» и «один When — один Then» полезны, но важнее атомарность и проверяемость; AC нельзя подгонять под реализацию.</p>
+    <div class="quiz" data-quiz="2">
+      <p class="quiz-question">У каждой истории свои условия приёмки; перед сдачей все проходят тесты, ревью и обновление документации. Где AC, а где DoD?</p>
+      <label class="quiz-option"><input type="radio" name="quiz-2" value="0"> <span>AC — общий чек-лист; DoD — условия истории</span></label>
+      <label class="quiz-option"><input type="radio" name="quiz-2" value="1"> <span>AC — тест-кейсы; DoD — Gherkin</span></label>
+      <label class="quiz-option"><input type="radio" name="quiz-2" value="2"> <span>AC — условия конкретной истории; DoD — общий чек-лист качества</span></label>
+      <label class="quiz-option"><input type="radio" name="quiz-2" value="3"> <span>AC и DoD — одно и то же</span></label>
+      <div class="quiz-actions">
+        <button type="button" class="quiz-check">Проверить</button>
+        <button type="button" class="quiz-reset" hidden>Сбросить</button>
+      </div>
+      <p class="quiz-result" hidden></p>
+    </div>
+  </section>
+  <section class="slide" tabindex="-1">
+<h1>NFR и ISO/IEC 25010:2023</h1>
+<p>Нефункциональные требования описывают качество выполнения. Действующая редакция ISO/IEC 25010:2023 задаёт девять характеристик продукта: functional suitability, performance efficiency, compatibility, interaction capability, reliability, security, maintainability, flexibility, safety.</p>
+<p>Usability стала interaction capability, portability — flexibility, а safety добавлена как отдельная характеристика. Различайте security (защищённость от атак) и safety (безопасность для людей, среды и бизнеса).</p>
+<p>Качество при использовании вынесено в ISO/IEC 25019:2023. NFR — характеристика качества, выраженная измеримым обязательством, а не слово «удобно».</p>
+    <div class="quiz" data-quiz="3">
+      <p class="quiz-question">Какая характеристика ISO/IEC 25010:2023 отвечает за безопасность для людей, среды и бизнеса?</p>
+      <label class="quiz-option"><input type="radio" name="quiz-3" value="0"> <span>Security — защищённость от атак</span></label>
+      <label class="quiz-option"><input type="radio" name="quiz-3" value="1"> <span>Reliability — надёжность</span></label>
+      <label class="quiz-option"><input type="radio" name="quiz-3" value="2"> <span>Interaction capability — удобство взаимодействия</span></label>
+      <label class="quiz-option"><input type="radio" name="quiz-3" value="3"> <span>Safety — безопасность для людей и среды</span></label>
+      <div class="quiz-actions">
+        <button type="button" class="quiz-check">Проверить</button>
+        <button type="button" class="quiz-reset" hidden>Сбросить</button>
+      </div>
+      <p class="quiz-result" hidden></p>
+    </div>
+  </section>
+  <section class="slide" tabindex="-1">
+<h1>Проверяемый NFR: семь частей</h1>
+<p>Проверяемый NFR собирается из семи частей: характеристика → метрика → порог → процентиль → условия измерения → метод проверки → источник.</p>
+<p>Пример: «Сборка 30 слайдов занимает не больше 1 секунды по p95 на ноутбуке кафедры (4 ядра, 8 ГБ, Chromium), конспект не больше 1 МБ, 20 повторений; метод — замер от нажатия до готового HTML; источник — карточка F6».</p>
+<p>Плохо: «работает быстро» — нет числа. Плохо: «меньше секунды» — нет p95, объёма, окружения и метода. Порог без источника не выдумывают: его согласуют с заказчиком или не включают в обязательства.</p>
+    <div class="quiz" data-quiz="4">
+      <p class="quiz-question">Чего не хватает NFR «Сборка занимает меньше секунды»?</p>
+      <label class="quiz-option"><input type="radio" name="quiz-4" value="0"> <span>Процентиля, условий измерения, метода и источника</span></label>
+      <label class="quiz-option"><input type="radio" name="quiz-4" value="1"> <span>Ничего: «меньше секунды» уже проверяемо</span></label>
+      <label class="quiz-option"><input type="radio" name="quiz-4" value="2"> <span>Только номера характеристики ISO 25010</span></label>
+      <label class="quiz-option"><input type="radio" name="quiz-4" value="3"> <span>Только названия языка программирования</span></label>
+      <div class="quiz-actions">
+        <button type="button" class="quiz-check">Проверить</button>
+        <button type="button" class="quiz-reset" hidden>Сбросить</button>
+      </div>
+      <p class="quiz-result" hidden></p>
+    </div>
+  </section>
+  <section class="slide" tabindex="-1">
+<h1>Паспорт «движка курсов»: что реально умеет</h1>
+<p>Сквозной продукт курса — konspekt-app версии 1.0.0: текстовый редактор, сохранение одного черновика, предпросмотр, сборка и скачивание автономного HTML, темы light/dark.</p>
+<p>Формат конспекта: «# » в начале строки — заголовок; обычные строки — абзацы; строка ровно «---» делит слайды; fenced-блок кода выводится как код; блок quiz с JSON — интерактивный квиз. Договор R1–R6 описывает только преобразование текста, а нарезка слайдов, код и квизы — это сборщик.</p>
+<p>Чего нет в версии 1.0.0: базы данных, визуального редактора, обратного парсинга HTML, произвольных виджетов и публикации по URL. Публикация и несколько документов — проектная гипотеза, а не готовая функция.</p>
+  </section>
+  <section class="slide" tabindex="-1">
+<h1>ИИ в требованиях: черновик не источник</h1>
+<p>LLM полезна как скептик и черновик: предложить уточняющие вопросы, варианты AC, найти двусмысленность, собрать черновик NFR. Но источник требования — стейкхолдер, документ, закон или метрика, а не сгенерированный текст.</p>
+<p>Модель правдоподобно выдумывает пороги и условия: «99,9% SLA», авторизацию, уведомления, которых не было в брифе. Помечайте машинный черновик draft-ai и проверяйте каждый порог по карточке или согласуйте с заказчиком. OWASP относит такое правдоподобное искажение к риску Misinformation.</p>
+<p>Не отправляйте в модель персональные данные и чужие документы. Если LLM «улучшила» AC, это не значит, что она сохранила смысл.</p>
+  </section>
+  <section class="slide" tabindex="-1">
+<h1>Практика: из боли — в проверяемое AC</h1>
+<p>Работаем по карточкам заказчика: Марина, методист кафедры. Карточки F1–F10 — факты и ограничения: F1 «на 40 слайдов уходит два вечера», F3 «конспекты уже в Markdown», F4 «в аудитории нестабильный интернет», F6 «30 слайдов должны собираться не дольше секунды (p95)». Вопросы-ловушки T1–T5 съедают бюджет, но не открывают факт.</p>
+<p>Бланк: «факт → источник → что проверить». Затем собираем User Story и 2–3 AC в Given/When/Then и проверяем их на фикстурах движка FX1–FX11. Критерии: AC опирается на факт, описывает наблюдаемое поведение, проходит на оракуле и имеет границу или негативный случай.</p>
+<p>Образец: F1 → «Как автор, я хочу собирать HTML одной командой, чтобы не тратить два вечера на вёрстку» → Given конспект из трёх блоков с двумя разделителями, When сборка, Then три слайда.</p>
+  </section>
+  <section class="slide" tabindex="-1">
+<h1>Тренажёры и домашнее задание</h1>
+<p>Флагман на 12 минут — «Полигон требований: из боли — в проверяемое AC»: /trainers/index.html#/trainer/t04-requirements. Там интервью по карточкам, проверка доказательной базы и AC-конструктор с реальными результатами движка.</p>
+<p>Короткий режим на 6 минут — «NFR-калибратор»: /trainers/index.html#/trainer/t04-nfr. Собираем NFR из семи частей, выбираем характеристику ISO/IEC 25010:2023 и ловим порог без источника.</p>
+<p>В досье — запись requirement: история, источник, AC, ожидание, фактический результат движка, статус и ограничение вывода. Дома: одна User Story + 2 AC + один NFR + три факта с источниками; карту User Story Mapping можно приложить фотографией.</p>
+<p></p>
+  </section>
+</main>
+<script type="application/json" id="quiz-data">[{"correctIndex":1,"options":["Анкетирование","Прототип","Анализ документов","Наблюдение"],"explanation":"Прототип даёт заказчику увидеть будущее решение; остальные техники не про «пока не увижу»."},{"correctIndex":3,"options":["История слишком большая — нарушена буква S","Нарушена буква I — есть зависимость","История корректна: кэш ускоряет сборку","Роль «система» — не пользователь, а кэш — решение, а не ценность"],"explanation":"Система не пользователь; техническую задачу объясняют через пользу для пользователя."},{"correctIndex":2,"options":["AC — общий чек-лист; DoD — условия истории","AC — тест-кейсы; DoD — Gherkin","AC — условия конкретной истории; DoD — общий чек-лист качества","AC и DoD — одно и то же"],"explanation":"AC принимает одну историю; DoD применяется ко всем элементам."},{"correctIndex":3,"options":["Security — защищённость от атак","Reliability — надёжность","Interaction capability — удобство взаимодействия","Safety — безопасность для людей и среды"],"explanation":"В редакции 2023 safety — отдельная характеристика; security осталась защищённостью от атак."},{"correctIndex":0,"options":["Процентиля, условий измерения, метода и источника","Ничего: «меньше секунды» уже проверяемо","Только номера характеристики ISO 25010","Только названия языка программирования"],"explanation":"Без p95, объёма, окружения, метода и источника это пожелание, а не обязательство."}]</script>
+<script>
+(function () {
+  'use strict';
+  var slides = Array.prototype.slice.call(document.querySelectorAll('.slide'));
+  var area = document.getElementById('slide-area');
+  var counter = document.getElementById('counter');
+  var prevBtn = document.getElementById('btn-prev');
+  var nextBtn = document.getElementById('btn-next');
+  var nav = document.getElementById('nav');
+  var current = 0;
+
+  function show(i) {
+    if (slides.length === 0) { return; }
+    current = Math.max(0, Math.min(slides.length - 1, i));
+    slides.forEach(function (s, idx) { s.hidden = idx !== current; });
+    counter.textContent = (current + 1) + ' / ' + slides.length;
+    prevBtn.disabled = current === 0;
+    nextBtn.disabled = current === slides.length - 1;
+    if (area) { area.scrollTop = 0; }
+  }
+
+  prevBtn.addEventListener('click', function () { show(current - 1); slides[current].focus({ preventScroll: true }); });
+  nextBtn.addEventListener('click', function () { show(current + 1); slides[current].focus({ preventScroll: true }); });
+
+  // Стрелки переключают слайды, но не перехватывают ввод в полях, кнопках и квизах.
+  document.addEventListener('keydown', function (e) {
+    if (e.altKey || e.ctrlKey || e.metaKey) { return; }
+    if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') { return; }
+    var t = e.target;
+    if (t && typeof t.closest === 'function' && t.closest('input, textarea, select, button, .quiz')) { return; }
+    e.preventDefault();
+    show(e.key === 'ArrowLeft' ? current - 1 : current + 1);
+  });
+
+  var quizDataEl = document.getElementById('quiz-data');
+  var quizzes = [];
+  if (quizDataEl) {
+    try { quizzes = JSON.parse(quizDataEl.textContent) || []; } catch (err) { quizzes = []; }
+  }
+  quizzes.forEach(function (q, qi) {
+    var root = document.querySelector('[data-quiz="' + qi + '"]');
+    if (!root) { return; }
+    var radios = Array.prototype.slice.call(root.querySelectorAll('input[type="radio"]'));
+    var labels = Array.prototype.slice.call(root.querySelectorAll('.quiz-option'));
+    var checkBtn = root.querySelector('.quiz-check');
+    var resetBtn = root.querySelector('.quiz-reset');
+    var result = root.querySelector('.quiz-result');
+    if (!checkBtn || !resetBtn || !result || radios.length === 0) { return; }
+    checkBtn.addEventListener('click', function () {
+      var chosen = -1;
+      for (var i = 0; i < radios.length; i += 1) { if (radios[i].checked) { chosen = i; break; } }
+      result.className = 'quiz-result';
+      result.hidden = false;
+      if (chosen === -1) {
+        result.classList.add('hint');
+        result.textContent = 'Выберите вариант и нажмите «Проверить».';
+        return;
+      }
+      radios.forEach(function (r) { r.disabled = true; });
+      labels[q.correctIndex].classList.add('is-correct');
+      var ok = chosen === q.correctIndex;
+      if (!ok) { labels[chosen].classList.add('is-wrong'); }
+      result.classList.add(ok ? 'correct' : 'wrong');
+      result.textContent = (ok ? 'Верно. ' : 'Неверно. ') + 'Правильный ответ: ' + q.options[q.correctIndex] + (q.explanation ? ' — ' + q.explanation : '');
+      checkBtn.disabled = true;
+      resetBtn.hidden = false;
+    });
+    resetBtn.addEventListener('click', function () {
+      radios.forEach(function (r) { r.checked = false; r.disabled = false; });
+      labels.forEach(function (l) { l.classList.remove('is-correct'); l.classList.remove('is-wrong'); });
+      result.className = 'quiz-result';
+      result.hidden = true;
+      result.textContent = '';
+      checkBtn.disabled = false;
+      resetBtn.hidden = true;
+    });
+  });
+
+  if (slides.length === 0) {
+    nav.hidden = true;
+    var msg = document.createElement('p');
+    msg.className = 'no-slides';
+    msg.textContent = 'Нет слайдов';
+    if (area) { area.appendChild(msg); }
+  } else {
+    show(0);
+  }
+})();
+</script>
+</body>
+</html>

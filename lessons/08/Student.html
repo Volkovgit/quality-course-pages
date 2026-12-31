@@ -1,0 +1,369 @@
+<!DOCTYPE html>
+<html lang="ru" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Качество кода до запуска</title>
+<style>
+:root {
+  color-scheme: light;
+  --bg: #f2f4f7; --panel: #ffffff; --text: #1c2430; --muted: #5b6675;
+  --border: #d7dce3; --accent: #2f6fed; --accent-contrast: #ffffff; --code-bg: #eef1f5;
+  --ok-bg: #e6f6e9; --ok-border: #2e9e57; --ok-text: #1d6e3b;
+  --err-bg: #fdeaea; --err-border: #cf4b43; --err-text: #a03a34;
+}
+html[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #12161d; --panel: #1a2029; --text: #e8ecf2; --muted: #9aa5b4;
+  --border: #2b333f; --accent: #5c9bff; --accent-contrast: #0d1420; --code-bg: #232a35;
+  --ok-bg: #17301f; --ok-border: #3ba763; --ok-text: #8fd6a4;
+  --err-bg: #341c1c; --err-border: #c25850; --err-text: #eba9a4;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html, body { height: 100%; }
+body {
+  margin: 0; background: var(--bg); color: var(--text);
+  font: 16px/1.6 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  display: flex; flex-direction: column;
+}
+.topbar {
+  display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
+  padding: 10px 16px; background: var(--panel); border-bottom: 1px solid var(--border);
+}
+.topbar .spacer { flex: 1; }
+.topbar .hint { color: var(--muted); font-size: 0.9em; }
+button {
+  font: inherit; padding: 8px 16px; border-radius: 8px;
+  border: 1px solid var(--border); background: var(--panel); color: var(--text); cursor: pointer;
+}
+button:disabled { opacity: 0.45; cursor: default; }
+button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+input[type="radio"] { accent-color: var(--accent); }
+#counter { color: var(--muted); font-variant-numeric: tabular-nums; }
+#slide-area { flex: 1; overflow: auto; padding: 24px; }
+.slide {
+  max-width: 960px; margin: 0 auto; background: var(--panel);
+  border: 1px solid var(--border); border-radius: 12px; padding: 28px 32px; min-height: 60vh;
+}
+.slide:focus { outline: none; }
+.slide h1 { margin: 0 0 16px; font-size: 1.7em; line-height: 1.3; }
+.slide p { margin: 0 0 12px; white-space: pre-wrap; overflow-wrap: break-word; }
+.slide pre {
+  margin: 0 0 12px; padding: 12px 14px; background: var(--code-bg);
+  border: 1px solid var(--border); border-radius: 8px; overflow: auto;
+}
+.slide pre code {
+  font-family: ui-monospace, SFMono-Regular, Consolas, "Courier New", monospace;
+  font-size: 0.95em; white-space: pre;
+}
+.quiz {
+  border: 1px solid var(--border); border-radius: 10px; background: var(--bg);
+  padding: 14px 16px; margin: 0 0 12px;
+}
+.quiz-question { font-weight: 600; margin: 0 0 8px; }
+.quiz-option {
+  display: flex; align-items: flex-start; gap: 8px;
+  padding: 6px 8px; border-radius: 6px; cursor: pointer;
+}
+.quiz-option.is-correct { background: var(--ok-bg); outline: 1px solid var(--ok-border); }
+.quiz-option.is-wrong { background: var(--err-bg); outline: 1px solid var(--err-border); }
+.quiz-actions { display: flex; gap: 8px; margin-top: 10px; }
+.quiz-result { margin: 10px 0 0; padding: 10px 12px; border-radius: 8px; background: var(--code-bg); }
+.quiz-result.hint { color: var(--muted); }
+.quiz-result.correct { background: var(--ok-bg); border: 1px solid var(--ok-border); color: var(--ok-text); }
+.quiz-result.wrong { background: var(--err-bg); border: 1px solid var(--err-border); color: var(--err-text); }
+.no-slides { text-align: center; color: var(--muted); margin-top: 40px; }
+@media (max-width: 640px) {
+  #slide-area { padding: 12px; }
+  .slide { padding: 18px 16px; border-radius: 10px; min-height: 40vh; }
+  .topbar { padding: 8px 10px; gap: 8px; }
+  .topbar .hint { display: none; }
+  button { padding: 7px 12px; }
+}
+</style>
+</head>
+<body>
+<header class="topbar" id="nav">
+  <button type="button" id="btn-prev">Назад</button>
+  <button type="button" id="btn-next">Далее</button>
+  <span id="counter"></span>
+  <span class="spacer"></span>
+  <span class="hint">Стрелки ← → переключают слайды</span>
+</header>
+<main id="slide-area">
+  <section class="slide" tabindex="-1">
+<h1>Качество кода до запуска</h1>
+<p>Занятие 8 курса «Оценка качества ПО». Главный вопрос: как оценить изменение, если оно работает на демонстрационном примере? Автор показывает красивый заголовок и говорит: «Я проверил, работает».</p>
+<p>После занятия вы сможете отличить дефект от вкусового замечания, объяснить риск сложного или зависимого кода, прочитать отчёт статической проверки и написать короткое заключение по ревью.</p>
+<p>Сквозной продукт — «движок курсов» и функция renderB(text) из konspekt-app/lib/renderB.js: она превращает текст конспекта в HTML по договору R1–R6. Сегодня мы читаем код и отчёты; выбирать проверки и писать тесты будем на занятиях 9 и 10.</p>
+  </section>
+  <section class="slide" tabindex="-1">
+<h1>На демо всё работает. Принимаем?</h1>
+<p>Разработчик показывает предпросмотр конспекта. Вход «# Качество ПО» — на экране красивый заголовок «Качество ПО». Код короткий, ошибок на экране нет, автор просит принять изменение.</p>
+<p>Мы видели один вход и один результат. Что будет с пустым документом? А если в тексте встретится знак «меньше»? А не сохраняет ли функция что-то в хранилище без нашего ведома? Из этих вопросов и строится решение: требование, наблюдение в коде, риск, проверка или исправление.</p>
+<p>После занятия фраза «мне не нравится» должна превращаться в аргумент, с которым автор может работать.</p>
+    <div class="quiz" data-quiz="0">
+      <p class="quiz-question">Что доказывает один успешный пример на демо?</p>
+      <label class="quiz-option"><input type="radio" name="quiz-0" value="0"> <span>Что преобразование верно для всех входов</span></label>
+      <label class="quiz-option"><input type="radio" name="quiz-0" value="1"> <span>Что этот конкретный вход обработан верно, а граничные случаи не проверены</span></label>
+      <label class="quiz-option"><input type="radio" name="quiz-0" value="2"> <span>Что все тесты прошли на текущей версии</span></label>
+      <label class="quiz-option"><input type="radio" name="quiz-0" value="3"> <span>Что код соответствует договору R1–R6</span></label>
+      <div class="quiz-actions">
+        <button type="button" class="quiz-check">Проверить</button>
+        <button type="button" class="quiz-reset" hidden>Сбросить</button>
+      </div>
+      <p class="quiz-result" hidden></p>
+    </div>
+  </section>
+  <section class="slide" tabindex="-1">
+<h1>Что уже умеем и четыре вопроса к качеству кода</h1>
+<p>На прошлом занятии мы шли по цепочке «требование → реализация → проверка → результат». Проверим фундамент: требование «пробелы в конце строки не теряются» — какой вход и ожидаемый результат вы предложите? Что делает trim() и какие данные он меняет? Чем «есть тест» отличается от «тест успешно выполнен на этой версии»? Короткие ответы: «␣␣текст␣␣» → &lt;p&gt;␣␣текст␣␣&lt;/p&gt;; trim() убирает пробельные символы по краям; наличие теста не значит, что он выполнялся на нужной версии.</p>
+<p>Рамка лекции — четыре вопроса. Корректность: делает ли программа то, о чём договорились? Понятность: может ли другой человек объяснить, как это устроено? Сопровождаемость: насколько рискованно изменить правило через месяц? Тестируемость: можно ли проверить нужный случай без горы подготовки?</p>
+<p>ISO/IEC 25010:2023 описывает девять характеристик качества продукта; наши четыре вопроса — рабочая рамка одной лекции, а не перечень стандарта.</p>
+  </section>
+  <section class="slide" tabindex="-1">
+<h1>Условия задачи и договор R1–R6</h1>
+<p>Учебный продукт превращает конспекты в презентации. Сегодня берём узкую часть: функция получает текст и возвращает строку HTML. Полный Markdown не поддерживается — только заголовки первого уровня и абзацы; это согласованное упрощение.</p>
+<p>R1: строка, начинающаяся ровно с решётки и пробела (#␣), становится заголовком h1. R2: остальные строки — абзацы, порядок и пробелы сохраняются. R3: переводы строк LF и CRLF; пустой документ даёт пустую строку, пустая строка внутри — пустой абзац. R4: символы &amp;, &lt;, &gt; показываются как текст. R5: функция чистая, без чтения и записи хранилища. R6: нестроковый вход вызывает TypeError без неявного приведения — даже new String("x").</p>
+<pre><code>"#␣Качество␣ПО"  →  &lt;h1&gt;Качество ПО&lt;/h1&gt;
+"␣␣текст␣␣"      →  &lt;p&gt;␣␣текст␣␣&lt;/p&gt;
+"␣#␣Тема"         →  &lt;p&gt;␣#␣Тема&lt;/p&gt;</code></pre>
+<p>␣ — значимый пробел. Элементы соединяются одним переводом строки; завершающий перевод строки создаёт последнюю пустую строку.</p>
+  </section>
+  <section class="slide" tabindex="-1">
+<h1>Вариант А: выглядит убедительно</h1>
+<pre><code>function renderA(text) {
+  const source = text || localStorage.getItem("draft") || "";
+  const html = source.trim().split("\n").map((line) =&gt; {
+    if (line.startsWith("# ")) return `&lt;h1&gt;${line.slice(2)}&lt;/h1&gt;`;
+    return `&lt;p&gt;${line}&lt;/p&gt;`;
+  }).join("\n");
+  localStorage.setItem("preview", html);
+  return html;
+}</code></pre>
+<p>Коротко, и на «# Качество ПО» функция даёт ожидаемый заголовок. Присмотримся: оператор || считает пустую строку отсутствием и берёт сохранённый черновик; trim() срезает пробелы по краям и превращает «␣# Тема» в заголовок; деление только по \n оставляет \r в CRLF; текст попадает в HTML без экранирования; функция читает и пишет хранилище, хотя её просили только преобразовать текст. Сначала назовите, что делает строка, потом предлагайте исправление.</p>
+  </section>
+  <section class="slide" tabindex="-1">
+<h1>Вариант Б: renderB из konspekt-app/lib/renderB.js</h1>
+<pre><code>function renderB(text) {
+  if (typeof text !== 'string') {
+    throw new TypeError('renderB: вход должен быть строкой, получено: ' + describeType(text));
+  }
+  if (text === '') {
+    return '';
+  }
+  const lines = text.split(/\r\n|\n/);
+  const elements = lines.map(function (line) {
+    if (line.startsWith('# ')) {
+      return '&lt;h1&gt;' + escapeHtml(line.slice(2)) + '&lt;/h1&gt;';
+    }
+    return '&lt;p&gt;' + escapeHtml(line) + '&lt;/p&gt;';
+  });
+  return elements.join('\n');
+}</code></pre>
+<p>Реальная функция проекта: проверка типа (R6), отдельная обработка пустого документа (R3), деление по обоим переводам строк (R3). escapeHtml заменяет &amp;, затем &lt; и &gt;: порядок важен, иначе амперсанд созданной сущности экранируется повторно (R4). Хранилища нет: функция чистая (R5); для атрибутов и ссылок escapeHtml недостаточно.</p>
+  </section>
+  <section class="slide" tabindex="-1">
+<h1>Одинаковое демо — разные риски</h1>
+<pre><code>вход                 вариант А                 ожидание (R1–R6)
+"␣␣текст␣␣"          &lt;p&gt;текст&lt;/p&gt;               &lt;p&gt;␣␣текст␣␣&lt;/p&gt; (R2)
+"␣#␣Тема"            &lt;h1&gt;Тема&lt;/h1&gt;              &lt;p&gt;␣#␣Тема&lt;/p&gt; (R1, R2)
+"" и старый черновик &lt;p&gt;старый черновик&lt;/p&gt;     "" (R3, R5)</code></pre>
+<p>␣ — значимый пробел. Демо проверило вход, где оба решения совпадают. Вывод по А: нарушения R2, R3, R4, R5 — он теряет пробелы, подменяет пустой ввод черновиком, не экранирует &lt;b&gt; и оставляет \r при CRLF; при недоступном хранилище может упасть. Вывод по Б: по чтению кода соответствует договору, но проверки не выполнялись. Это гипотеза, а не измеренный факт. Короткий код не плох сам по себе: риск создали лишние обязанности и неявные предположения.</p>
+    <div class="quiz" data-quiz="1">
+      <p class="quiz-question">Что вернёт renderB("␣#␣Тема")? Символом ␣ здесь обозначен пробел.</p>
+      <label class="quiz-option"><input type="radio" name="quiz-1" value="0"> <span>&lt;h1&gt;Тема&lt;/h1&gt;</span></label>
+      <label class="quiz-option"><input type="radio" name="quiz-1" value="1"> <span>&lt;h1&gt;␣Тема&lt;/h1&gt;</span></label>
+      <label class="quiz-option"><input type="radio" name="quiz-1" value="2"> <span>&lt;p&gt;␣#␣Тема&lt;/p&gt;</span></label>
+      <div class="quiz-actions">
+        <button type="button" class="quiz-check">Проверить</button>
+        <button type="button" class="quiz-reset" hidden>Сбросить</button>
+      </div>
+      <p class="quiz-result" hidden></p>
+    </div>
+  </section>
+  <section class="slide" tabindex="-1">
+<h1>Дефект, риск или предпочтение</h1>
+<p>Замечания бывают разной природы. «Пустой вход подменяется черновиком» — дефект: есть вход, ожидание по R3 и R5 и место расхождения. «Вложенность мешает проверить условия» — сигнал риска: покажите, какое условие теряется. «Мне нравятся одинарные кавычки» — предпочтение. «Название x ничего не объясняет» — замечание к понятности. Когда всё объявляют критичным, важное тонет в шуме.</p>
+<p>Вес замечания: блокирует — нарушено согласованное поведение или остаётся неприемлемый риск; нужен ответ — не хватает данных; предложение — полезно, но не обязательно; автоматика — согласованную рутину проверяет инструмент.</p>
+<p>Формула: проблема → риск → исправление или проверка → решение по принятию. Пример: в renderA пустая строка подменяется черновиком; пользователь увидит старый текст; убрать чтение хранилища и проверить пустой вход; блокирует.</p>
+  </section>
+  <section class="slide" tabindex="-1">
+<h1>Читаемость: разбор</h1>
+<p>Вопрос: что означают два флага в вызове save(document, true, false)? Первый включает публикацию или резервную копию? Второй запрещает уведомление или проверку? Приходится открывать определение и зубрить порядок аргументов. Вариант save(document, { publish: true, notify: false }) показывает намерение в месте вызова.</p>
+<p>Разбор: четыре признака понятного кода. Названия объясняют предмет задачи: sourceText и renderedHtml не перепутаешь. Ветвления и выходы легко проследить. Комментарий объясняет причину необычного решения, а не пересказывает строку. Правила продукта не спрятаны среди технических деталей.</p>
+<p>Комментарий «поддерживаем файлы из двух операционных систем» полезен; «делим строку» рядом с split — шум. Что полезнее — комментарий или понятное имя — зависит от того, что именно читателю неясно.</p>
+  </section>
+  <section class="slide" tabindex="-1">
+<h1>Сложность и дублирование: сигнал, а не приговор</h1>
+<p>Слева публикация спрятана внутри трёх вложенных условий: чтобы понять, дойдёт ли дело до publish(), нужно держать в голове все три. Справа те же проверки записаны последовательно: нет прав — вернули причину; архив — вернули причину; пусто — вернули причину; затем publish(). Читается сверху вниз, основной путь в конце.</p>
+<p>Дублирование: предпросмотр и публикация одинаково заменяют «&lt;» на «&amp;lt;», но в обеих точках забыты «&amp;» и «&gt;». Если правило обязано меняться одинаково везде, у него должно быть одно место реализации. Но два похожих фрагмента с разным смыслом не обязаны становиться общей функцией: вопрос не «похоже ли», а «должны ли они меняться вместе».</p>
+    <div class="quiz" data-quiz="2">
+      <p class="quiz-question">Второй фрагмент с последовательными проверками заменил вложенные if. Это рефакторинг?</p>
+      <label class="quiz-option"><input type="radio" name="quiz-2" value="0"> <span>Нет: функция начала возвращать причины отказа, договор с вызывающим кодом изменился</span></label>
+      <label class="quiz-option"><input type="radio" name="quiz-2" value="1"> <span>Да: publish() вызывается в тех же условиях, поведение не изменилось</span></label>
+      <label class="quiz-option"><input type="radio" name="quiz-2" value="2"> <span>Да: код стал читаемее, а читаемость — главный критерий рефакторинга</span></label>
+      <label class="quiz-option"><input type="radio" name="quiz-2" value="3"> <span>Нет: рефакторингом считается только переименование переменных</span></label>
+      <div class="quiz-actions">
+        <button type="button" class="quiz-check">Проверить</button>
+        <button type="button" class="quiz-reset" hidden>Сбросить</button>
+      </div>
+      <p class="quiz-result" hidden></p>
+    </div>
+  </section>
+  <section class="slide" tabindex="-1">
+<h1>Зависимости, тестируемость и ошибки</h1>
+<p>У renderA вход — не только текст, но и содержимое localStorage, а выход — не только строка, но и запись в хранилище. У renderB вход и выход ровно по одному. Меньше скрытых входов — проще проверка: не нужно угадывать следы прошлого запуска. Разделение обязанностей не отменяет проверку сохранения — оно делает её явной.</p>
+<p>Ошибки — часть договора. В примере try { saveDraft(text); showMessage("Сохранено"); } catch (error) { showMessage("Сохранено"); } пользователь видит успех и при отказе, закрывает страницу и теряет текст. Честное сообщение: «Не удалось сохранить. Текст остаётся в редакторе, попробуйте ещё раз» — и честно, только если текст правда остаётся.</p>
+<p>В реальном konspekt-app R1–R6 реализованы в lib/renderB.js; разделитель ---, блоки кода и quiz добавляет сборщик lib/builder.js — это правила B1–B5, не R1–R6. 21 юнит-тест проверяет renderB; серверные наборы unit, contract и api — 121 тест на node:test (31.12.2026: 121 из 121). Браузерные тесты запускает тот же node --test, а playwright — библиотека, а не раннер @playwright/test.</p>
+  </section>
+  <section class="slide" tabindex="-1">
+<h1>Как читать изменение: разбор</h1>
+<p>Вопрос: с чего начать, когда открываешь чужое изменение? Сначала цель: какую проблему решали и по каким условиям принимаем результат. Потом входы и выходы: откуда данные, что возвращается, что записывается помимо результата. Затем обычный путь и хотя бы один отказ. После — контекст: зависимости и места вызова; функция могла начать возвращать другое значение, а вызов остался прежним.</p>
+<p>Дальше сопоставляем проверки с рисками: тест заголовка не отвечает на вопрос о пустом документе. И только потом формулируем решение и его ограничения.</p>
+<p>Разбор: ревью — проверка изменения в контексте, а не переписывание всей программы. Постороннюю проблему фиксируйте отдельно; решение по текущему изменению опирается на то, как оно влияет на согласованную задачу.</p>
+  </section>
+  <section class="slide" tabindex="-1">
+<h1>Статические проверки и отчёт ESLint</h1>
+<p>Статическая проверка изучает программу без выполнения (анализатор при этом запускается). Форматирование, линтер, проверка типов и анализ путей ищут разные классы проблем; границы размыты — смотрите, что включено.</p>
+<pre><code>  2:9   error  'draft' is assigned a value but never used.  no-unused-vars
+  3:10  error  'renderedHtml' is not defined.              no-undef</code></pre>
+<p>Файл renderPreview.js: function renderPreview(text) { const draft = text.trim(); return renderedHtml; }. Два пробела отступа: draft в колонке 9, renderedHtml — в колонке 10. Отчёт сокращённый — иллюстрация, не запись запуска. --fix не исправит no-unused-vars и no-undef. Если вернуть draft, замечания исчезнут, но HTML функция не сделает.</p>
+    <div class="quiz" data-quiz="3">
+      <p class="quiz-question">ESLint завершился без ошибок на варианте А. Что это значит?</p>
+      <label class="quiz-option"><input type="radio" name="quiz-3" value="0"> <span>Вариант А соответствует R2, раз отчёт зелёный</span></label>
+      <label class="quiz-option"><input type="radio" name="quiz-3" value="1"> <span>В коде нет дефектов, влияющих на пользователя</span></label>
+      <label class="quiz-option"><input type="radio" name="quiz-3" value="2"> <span>Проверены все файлы, даже исключённые</span></label>
+      <label class="quiz-option"><input type="radio" name="quiz-3" value="3"> <span>На этой версии и конфигурации не найдено нарушений включённых правил</span></label>
+      <div class="quiz-actions">
+        <button type="button" class="quiz-check">Проверить</button>
+        <button type="button" class="quiz-reset" hidden>Сбросить</button>
+      </div>
+      <p class="quiz-result" hidden></p>
+    </div>
+  </section>
+  <section class="slide" tabindex="-1">
+<h1>Типы и зелёный отчёт: разбор</h1>
+<pre><code>function render(text: string): string {
+  return text.trim();
+}
+render(42); // проверка типов отловит до запуска</code></pre>
+<p>TypeScript отловит render(42) до запуска. Но тип — форма значения, а не смысл: внутри trim(), и R2 нарушен, хотя вход и выход — строки. Данные на границе проверяют в runtime: типы стираются, у системы типов есть пределы.</p>
+<p>Разбор: «нарушений не найдено» — это «на указанной версии, в проверенных файлах, при выбранной конфигурации инструмент не сообщил о нарушениях включённых правил». Нужны версия кода и инструмента, проверенные и исключённые файлы, конфигурация, способ повторить. Возможны ложное срабатывание и пропуск.</p>
+    <div class="quiz" data-quiz="4">
+      <p class="quiz-question">Функция render(text: string) содержит text.trim(). Верен ли этот код для требования R2?</p>
+      <label class="quiz-option"><input type="radio" name="quiz-4" value="0"> <span>Да: тип string совпадает, значит поведение верно</span></label>
+      <label class="quiz-option"><input type="radio" name="quiz-4" value="1"> <span>Нет: типы согласованы, но trim() удаляет крайние пробелы вопреки R2</span></label>
+      <label class="quiz-option"><input type="radio" name="quiz-4" value="2"> <span>Да, если компилятор не выдал ошибок</span></label>
+      <div class="quiz-actions">
+        <button type="button" class="quiz-check">Проверить</button>
+        <button type="button" class="quiz-reset" hidden>Сбросить</button>
+      </div>
+      <p class="quiz-result" hidden></p>
+    </div>
+  </section>
+  <section class="slide" tabindex="-1">
+<h1>Рефакторинг, безопасные изменения и AI-код: разбор</h1>
+<p>Рефакторинг — изменение устройства при сохранении наблюдаемого поведения; наблюдаемое — это не только возвращаемая строка, но и исключения, записи, внешние эффекты. Выделить renderParagraph без изменения результата — рефакторинг. Убрать trim() — исправление дефекта. Переход от А к Б включает и то и другое, и называть его «просто причесали код» нечестно.</p>
+<p>Разбор: пять шагов безопасного изменения. Зафиксируйте договор и наблюдаемое поведение. Выполните содержательные проверки до правки. Сделайте маленький структурный шаг. Повторите проверки и посмотрите diff. Исправление поведения отметьте отдельно. Нет тестов — подготовьте несколько проверок, но не объявляйте старое поведение правильным автоматически.</p>
+<p>AI-код: критерии те же — соответствие договору, понятные зависимости, существующие API, проверки, объяснимость человеком. Ловушка: ассистент пишет trim() и тест, ожидающий trim(); тест зелёный, но оба противоречат R2. Независимый ожидаемый результат берём из требования.</p>
+  </section>
+  <section class="slide" tabindex="-1">
+<h1>Практика: докажи замечание и почини render</h1>
+<p>Мини-ревью: команда предлагает вернуть в предпросмотр обрезку пробелов — renderForPreview(text) возвращает renderB(text.trim()). Требования R1–R6 не менялись. Назовите одно нарушение и вход, запишите по схеме «проблема → риск → действие → решение». Образец: решение — вернуть на доработку; проблема — trim() удаляет крайние пробелы и переводы строк; риск — текст отображается не по R2, строка с пробелом перед решёткой становится заголовком; пример — «␣␣текст␣␣» (␣ — пробел) должно дать &lt;p&gt;␣␣текст␣␣&lt;/p&gt;; действие — убрать trim() и проверить пробелы и переводы строк; ограничение — вывод по чтению кода, проверки не выполнялись.</p>
+<p>Тренажёры: флагман «Полигон контракта R1–R6: почини render и докажи» (13 минут) — /trainers/index.html#/trainer/t08-contract; короткий «Докажи замечание: триаж комментариев к renderForPreview» (6 минут) — /trainers/index.html#/trainer/t08-comment-triage. В досье: правило, вход, ожидание, факт, ограничение. Дома: запустить node --test tests/unit/renderB.test.js, сохранить вывод и написать контрпример к indexOf('#') === 0.</p>
+  </section>
+</main>
+<script type="application/json" id="quiz-data">[{"correctIndex":1,"options":["Что преобразование верно для всех входов","Что этот конкретный вход обработан верно, а граничные случаи не проверены","Что все тесты прошли на текущей версии","Что код соответствует договору R1–R6"],"explanation":"Успешный пример подтверждает только себя. Пустой документ, пробелы, CRLF, спецсимволы, нестроковый вход и побочные эффекты остаются непроверенными."},{"correctIndex":2,"options":["\u003ch1>Тема\u003c/h1>","\u003ch1>␣Тема\u003c/h1>","\u003cp>␣#␣Тема\u003c/p>"],"explanation":"«# » в начале строки обязателен; здесь перед решёткой пробел — это абзац (R2)."},{"correctIndex":0,"options":["Нет: функция начала возвращать причины отказа, договор с вызывающим кодом изменился","Да: publish() вызывается в тех же условиях, поведение не изменилось","Да: код стал читаемее, а читаемость — главный критерий рефакторинга","Нет: рефакторингом считается только переименование переменных"],"explanation":"Наблюдаемое поведение включает возвращаемое значение. Раньше функция ничего не возвращала, теперь возвращает строки с причинами отказа — это изменение договора, а не только структуры."},{"correctIndex":3,"options":["Вариант А соответствует R2, раз отчёт зелёный","В коде нет дефектов, влияющих на пользователя","Проверены все файлы, даже исключённые","На этой версии и конфигурации не найдено нарушений включённых правил"],"explanation":"Отчёт говорит лишь о версии, файлах, конфигурации и включённых правилах; R2 в них нет."},{"correctIndex":1,"options":["Да: тип string совпадает, значит поведение верно","Нет: типы согласованы, но trim() удаляет крайние пробелы вопреки R2","Да, если компилятор не выдал ошибок"],"explanation":"Типы описывают форму значения, а не смысл задачи: вход и выход — строки, но R2 требует сохранять пробелы."}]</script>
+<script>
+(function () {
+  'use strict';
+  var slides = Array.prototype.slice.call(document.querySelectorAll('.slide'));
+  var area = document.getElementById('slide-area');
+  var counter = document.getElementById('counter');
+  var prevBtn = document.getElementById('btn-prev');
+  var nextBtn = document.getElementById('btn-next');
+  var nav = document.getElementById('nav');
+  var current = 0;
+
+  function show(i) {
+    if (slides.length === 0) { return; }
+    current = Math.max(0, Math.min(slides.length - 1, i));
+    slides.forEach(function (s, idx) { s.hidden = idx !== current; });
+    counter.textContent = (current + 1) + ' / ' + slides.length;
+    prevBtn.disabled = current === 0;
+    nextBtn.disabled = current === slides.length - 1;
+    if (area) { area.scrollTop = 0; }
+  }
+
+  prevBtn.addEventListener('click', function () { show(current - 1); slides[current].focus({ preventScroll: true }); });
+  nextBtn.addEventListener('click', function () { show(current + 1); slides[current].focus({ preventScroll: true }); });
+
+  // Стрелки переключают слайды, но не перехватывают ввод в полях, кнопках и квизах.
+  document.addEventListener('keydown', function (e) {
+    if (e.altKey || e.ctrlKey || e.metaKey) { return; }
+    if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') { return; }
+    var t = e.target;
+    if (t && typeof t.closest === 'function' && t.closest('input, textarea, select, button, .quiz')) { return; }
+    e.preventDefault();
+    show(e.key === 'ArrowLeft' ? current - 1 : current + 1);
+  });
+
+  var quizDataEl = document.getElementById('quiz-data');
+  var quizzes = [];
+  if (quizDataEl) {
+    try { quizzes = JSON.parse(quizDataEl.textContent) || []; } catch (err) { quizzes = []; }
+  }
+  quizzes.forEach(function (q, qi) {
+    var root = document.querySelector('[data-quiz="' + qi + '"]');
+    if (!root) { return; }
+    var radios = Array.prototype.slice.call(root.querySelectorAll('input[type="radio"]'));
+    var labels = Array.prototype.slice.call(root.querySelectorAll('.quiz-option'));
+    var checkBtn = root.querySelector('.quiz-check');
+    var resetBtn = root.querySelector('.quiz-reset');
+    var result = root.querySelector('.quiz-result');
+    if (!checkBtn || !resetBtn || !result || radios.length === 0) { return; }
+    checkBtn.addEventListener('click', function () {
+      var chosen = -1;
+      for (var i = 0; i < radios.length; i += 1) { if (radios[i].checked) { chosen = i; break; } }
+      result.className = 'quiz-result';
+      result.hidden = false;
+      if (chosen === -1) {
+        result.classList.add('hint');
+        result.textContent = 'Выберите вариант и нажмите «Проверить».';
+        return;
+      }
+      radios.forEach(function (r) { r.disabled = true; });
+      labels[q.correctIndex].classList.add('is-correct');
+      var ok = chosen === q.correctIndex;
+      if (!ok) { labels[chosen].classList.add('is-wrong'); }
+      result.classList.add(ok ? 'correct' : 'wrong');
+      result.textContent = (ok ? 'Верно. ' : 'Неверно. ') + 'Правильный ответ: ' + q.options[q.correctIndex] + (q.explanation ? ' — ' + q.explanation : '');
+      checkBtn.disabled = true;
+      resetBtn.hidden = false;
+    });
+    resetBtn.addEventListener('click', function () {
+      radios.forEach(function (r) { r.checked = false; r.disabled = false; });
+      labels.forEach(function (l) { l.classList.remove('is-correct'); l.classList.remove('is-wrong'); });
+      result.className = 'quiz-result';
+      result.hidden = true;
+      result.textContent = '';
+      checkBtn.disabled = false;
+      resetBtn.hidden = true;
+    });
+  });
+
+  if (slides.length === 0) {
+    nav.hidden = true;
+    var msg = document.createElement('p');
+    msg.className = 'no-slides';
+    msg.textContent = 'Нет слайдов';
+    if (area) { area.appendChild(msg); }
+  } else {
+    show(0);
+  }
+})();
+</script>
+</body>
+</html>

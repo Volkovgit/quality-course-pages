@@ -1,0 +1,326 @@
+<!DOCTYPE html>
+<html lang="ru" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Выпуск, CI/CD и безопасность поставки</title>
+<style>
+:root {
+  color-scheme: light;
+  --bg: #f2f4f7; --panel: #ffffff; --text: #1c2430; --muted: #5b6675;
+  --border: #d7dce3; --accent: #2f6fed; --accent-contrast: #ffffff; --code-bg: #eef1f5;
+  --ok-bg: #e6f6e9; --ok-border: #2e9e57; --ok-text: #1d6e3b;
+  --err-bg: #fdeaea; --err-border: #cf4b43; --err-text: #a03a34;
+}
+html[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #12161d; --panel: #1a2029; --text: #e8ecf2; --muted: #9aa5b4;
+  --border: #2b333f; --accent: #5c9bff; --accent-contrast: #0d1420; --code-bg: #232a35;
+  --ok-bg: #17301f; --ok-border: #3ba763; --ok-text: #8fd6a4;
+  --err-bg: #341c1c; --err-border: #c25850; --err-text: #eba9a4;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html, body { height: 100%; }
+body {
+  margin: 0; background: var(--bg); color: var(--text);
+  font: 16px/1.6 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  display: flex; flex-direction: column;
+}
+.topbar {
+  display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
+  padding: 10px 16px; background: var(--panel); border-bottom: 1px solid var(--border);
+}
+.topbar .spacer { flex: 1; }
+.topbar .hint { color: var(--muted); font-size: 0.9em; }
+button {
+  font: inherit; padding: 8px 16px; border-radius: 8px;
+  border: 1px solid var(--border); background: var(--panel); color: var(--text); cursor: pointer;
+}
+button:disabled { opacity: 0.45; cursor: default; }
+button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+input[type="radio"] { accent-color: var(--accent); }
+#counter { color: var(--muted); font-variant-numeric: tabular-nums; }
+#slide-area { flex: 1; overflow: auto; padding: 24px; }
+.slide {
+  max-width: 960px; margin: 0 auto; background: var(--panel);
+  border: 1px solid var(--border); border-radius: 12px; padding: 28px 32px; min-height: 60vh;
+}
+.slide:focus { outline: none; }
+.slide h1 { margin: 0 0 16px; font-size: 1.7em; line-height: 1.3; }
+.slide p { margin: 0 0 12px; white-space: pre-wrap; overflow-wrap: break-word; }
+.slide pre {
+  margin: 0 0 12px; padding: 12px 14px; background: var(--code-bg);
+  border: 1px solid var(--border); border-radius: 8px; overflow: auto;
+}
+.slide pre code {
+  font-family: ui-monospace, SFMono-Regular, Consolas, "Courier New", monospace;
+  font-size: 0.95em; white-space: pre;
+}
+.quiz {
+  border: 1px solid var(--border); border-radius: 10px; background: var(--bg);
+  padding: 14px 16px; margin: 0 0 12px;
+}
+.quiz-question { font-weight: 600; margin: 0 0 8px; }
+.quiz-option {
+  display: flex; align-items: flex-start; gap: 8px;
+  padding: 6px 8px; border-radius: 6px; cursor: pointer;
+}
+.quiz-option.is-correct { background: var(--ok-bg); outline: 1px solid var(--ok-border); }
+.quiz-option.is-wrong { background: var(--err-bg); outline: 1px solid var(--err-border); }
+.quiz-actions { display: flex; gap: 8px; margin-top: 10px; }
+.quiz-result { margin: 10px 0 0; padding: 10px 12px; border-radius: 8px; background: var(--code-bg); }
+.quiz-result.hint { color: var(--muted); }
+.quiz-result.correct { background: var(--ok-bg); border: 1px solid var(--ok-border); color: var(--ok-text); }
+.quiz-result.wrong { background: var(--err-bg); border: 1px solid var(--err-border); color: var(--err-text); }
+.no-slides { text-align: center; color: var(--muted); margin-top: 40px; }
+@media (max-width: 640px) {
+  #slide-area { padding: 12px; }
+  .slide { padding: 18px 16px; border-radius: 10px; min-height: 40vh; }
+  .topbar { padding: 8px 10px; gap: 8px; }
+  .topbar .hint { display: none; }
+  button { padding: 7px 12px; }
+}
+</style>
+</head>
+<body>
+<header class="topbar" id="nav">
+  <button type="button" id="btn-prev">Назад</button>
+  <button type="button" id="btn-next">Далее</button>
+  <span id="counter"></span>
+  <span class="spacer"></span>
+  <span class="hint">Стрелки ← → переключают слайды</span>
+</header>
+<main id="slide-area">
+  <section class="slide" tabindex="-1">
+<h1>Выпуск, CI/CD и безопасность поставки</h1>
+<p>Занятие 14. Вопрос занятия: можно ли выпускать конкретную версию 2.3 и что делать, если после выпуска данные уже изменились. Хороший отчёт тестов, зелёный конвейер и красивый дашборд — ещё не разрешение на выпуск; решение принимают по свидетельствам и условиям.</p>
+<p>У нас два трека. Реальный публичный репозиторий konspekt-app: редактор «Конспект → HTML-презентация», GitHub Actions и GitHub Pages. И учебный «Движок курсов» версии 2.3: общая база, ежедневная копия в 10:00, миграция адресов публикаций при старте.</p>
+<p>Цель: пройти путь от требования к условию выпуска, разобрать сильные стороны реального пайплайна, посчитать достаточность канарейки, обсудить миграцию и провести релизный совет.</p>
+  </section>
+  <section class="slide" tabindex="-1">
+<h1>CI, Continuous Delivery и Continuous Deployment</h1>
+<p>Непрерывная интеграция (CI) — это частая интеграция изменений и автоматическая общая проверка: код собирается и тесты запускаются на каждом изменении, а не раз в неделю.</p>
+<p>Непрерывная доставка (Continuous Delivery) — версия всегда готова к выпуску; установка в продуктив требует явного разрешения. Непрерывное развёртывание (Continuous Deployment) — тот же конвейер, но установка идёт автоматически после обязательных проверок, без ручного подтверждения.</p>
+<p>В обоих случаях собираем артефакт один раз и дальше передаём именно его. Если пересобирать перед каждым окружением, проверенный пакет и установленный пакет перестают быть одним и тем же. Это не формальность, а условие доверия к выпуску.</p>
+  </section>
+  <section class="slide" tabindex="-1">
+<h1>Порядок проверок и барьер качества</h1>
+<p>В реальном konspekt-app job Verify идёт по шагам: npm ci, check:public-files, test:unit, test:api, затем playwright install --with-deps chromium, test:visual, test:e2e, build:pages с RELEASE_SHA и test:pages. Быстрые проверки раньше дорогих: ошибка в unit-тесте не должна ждать установки браузера.</p>
+<p>Обязательность обеспечивает не сам тест, а ruleset репозитория и required status check с контекстом Verify. В нашем ruleset обязателен только он; обязательных одобрений ревьюера нет. Ruleset — текущий механизм GitHub; branch protection rules — прежний. SonarQube Quality Gate — другой инструмент, порог по метрикам анализа; в нашем репозитории его нет.</p>
+<p>Числа 72 и 58 процентов покрытия — учебная таблица, а не измерение редактора: покрытие не говорит, сколько требований проверено.</p>
+  </section>
+  <section class="slide" tabindex="-1">
+<h1>Почему пайплайну можно доверять</h1>
+<p>Все сторонние actions закреплены полным SHA коммита с комментарием тега: checkout v6, setup-node v6, upload-pages-artifact v4, deploy-pages v4. Тег можно перепривязать к другому коммиту, SHA — нет.</p>
+<p>Права токена минимальны: наверху permissions contents: read, а pages: write и id-token: write выданы только job deploy; при checkout стоит persist-credentials: false. Триггер pull_request, а не pull_request_target: последний даёт workflow права базовой ветки и доступ к секретам для кода из форка. Подстановка github.event.* прямо в run — риск инъекции, поэтому данные передают через env.</p>
+<p>Скрипт check-public-files сверяет индекс git с белым списком путей из .github/public-files.txt (после интеграции тренажёров список расширен): лекция или секрет в публичном репозитории валит проверку. Деплои сериализованы group github-pages-production, cancel-in-progress: false, queue: max.</p>
+  </section>
+  <section class="slide" tabindex="-1">
+<h1>Один артефакт, один SHA до сайта</h1>
+<p>Сборка происходит один раз в Verify: build:pages получает RELEASE_SHA и кладёт результат в dist, test:pages проверяет его под путём /konspekt-app/. Только при push в main upload-pages-artifact загружает dist с именем pages-&lt;sha&gt;-&lt;run_attempt&gt;.</p>
+<p>Job deploy не пересобирает сайт: deploy-pages получает artifact_name из Verify, а artifact_id проверяется на формат и попадает в сводку. Перед деплоем шаг Reject stale candidate сверяет VERIFIED_SHA с GITHUB_SHA и через gh api — с актуальным HEAD main. Если в main уже пришёл новый коммит, старый кандидат отклоняется: в реальном прогоне #2 это была ошибка Stale Pages candidate.</p>
+<p>На сайте version.json отдаёт полный SHA выпуска. Это прослеживаемость, а не подпись пакета.</p>
+  </section>
+  <section class="slide" tabindex="-1">
+<h1>Артефакт, provenance, SBOM и slopsquatting</h1>
+<p>Артефакт загрузки неизменяем: у него есть идентификатор и SHA-256 digest. Но digest артефакта в CI не заменяет подпись пакета для получателя.</p>
+<p>SLSA v1.2 в статусе Approved описывает треки Build и Source; Build L1 — provenance существует, L2 — provenance подписан размещённой платформой сборки, L3 — усиленная сборка. Наш репозиторий показывает SHA, artifact id и version.json, но подписанный provenance не включён: называем это прослеживаемостью, а не сертификатом SLSA.</p>
+<p>SBOM (CycloneDX, SPDX) — перечень компонентов и зависимостей. Slopsquatting — атака на выдуманные ИИ имена пакетов: в исследовании Spracklen и соавторов (USENIX Security 2025, 576 тысяч примеров) доля несуществующих пакетов у коммерческих моделей не меньше 5,2 процента, у открытых доходит до 21,7. Сверяйте имена, lockfile и npm ci.</p>
+  </section>
+  <section class="slide" tabindex="-1">
+<h1>Стратегии развёртывания</h1>
+<p>Recreate останавливает старую версию и поднимает новую: просто, но есть перерыв. Rolling заменяет экземпляры по одному: временно работают обе версии, поэтому нужна совместимость данных и readiness-проверка. Blue-Green держит два комплекта и переключает трафик; возврат на прежний комплект возможен, только если данные совместимы.</p>
+<p>Canary направляет долю трафика на новую версию и сравнивает версии по ошибкам и задержке; доля считается по трафику, а не по числу машин. Shadow копирует запросы в новую версию, но ответ пользователю идёт от старой; побочные действия в копии нужно изолировать. Feature flag включает функцию, а не серверы, и не отменяет миграцию при старте.</p>
+  </section>
+  <section class="slide" tabindex="-1">
+<h1>Канарейка: 10 процентов и доля ошибок 3,9 процента</h1>
+<p>Единые числа для занятий 14 и 16: канарейка v2.3 получает 10 процентов трафика, v2.2 — 90 процентов; порог остановки — доля ошибок на v2.3 не ниже 1 процента, SLO 99,9 процента допускает 0,1 процента ошибок.</p>
+<p>Первое окно: 150 попыток на v2.3, 2 ошибки — 1,33 процента; общая доля 0,13 процента обманчива и разбавляет сбой. 150 меньше 299, поэтому «v2.3 хуже v2.2» не доказано, но порог нарушен: расширять нельзя, остаёмся на 10 процентах и разбираем ошибки.</p>
+<p>Расширенное окно — 10 000 запросов: у v2.3 1 000 попыток, 39 ошибок, 3,9 процента; у v2.2 9 000 попыток, 3 ошибки, 0,033 процента, успешность 99,97 процента; всего 42 ошибки, 0,42 процента. 1 000 больше 299: превышение подтверждено, новые запросы v2.3 переводят на 0 процентов флагом. Доля сервиса 0,42 процента выше SLO в 4,2 раза, у v2.3 — в 39 раз.</p>
+  </section>
+  <section class="slide" tabindex="-1">
+<h1>Сколько наблюдений нужно канарейке</h1>
+<p>Канарейка на 10 процентах даёт мало попыток на новую версию. Чтобы при истинной частоте ошибок 1 процент с вероятностью 95 процентов увидеть хотя бы одну ошибку, нужно n попыток на B, где 1 минус 0,99 в степени n не меньше 0,95. Отсюда n примерно 299 попыток на B; при канарейке 10 процентов это порядка 2 990 запросов, то есть около 3 000. При 5 процентах — около 5 980.</p>
+<p>Значит, 150 попыток дают около 78 процентов шанса увидеть ошибку 1 процента, а 10 минут при 1 запросе в секунду и канарейке 10 процентов — 60 попыток на B и лишь около 45 процентов. Ноль ошибок из 25 попыток ничего не доказывает.</p>
+<p>Правило трёх: ноль ошибок из n даёт верхнюю 95-процентную границу примерно 3/n. Мало попыток — вывод «частота ниже порога» не сделан; это статус «недостаточно данных».</p>
+  </section>
+  <section class="slide" tabindex="-1">
+<h1>Миграция expand/contract и обратимость</h1>
+<p>Обратимый выпуск проектируют заранее. Приём expand/contract: сначала добавить новое поле или формат и научить код читать оба варианта; затем переключить запись на новое; только потом удалить старое. Старая версия должна уметь работать с новыми данными, иначе откат кода после миграции сломает чтение.</p>
+<p>Миграцию проверяют на копии базы в обеих версиях и отдельно тренируют восстановление. Схему меняют отдельно от выката кода, а внешние необратимые эффекты — письма, платежи, вебхуки — откат кода не отменяет.</p>
+<p>Если миграция уже необратима, механический откат кода опасен: новые записи старая версия не прочитает. Сначала выключают запись в новую версию флагом, сохраняют журнал миграции и фиксируют затронутые записи, затем восстанавливают данные и только потом возобновляют работу.</p>
+  </section>
+  <section class="slide" tabindex="-1">
+<h1>Проверка понимания: канарейка и stale-кандидат</h1>
+<p>Два вопроса по числам.</p>
+    <div class="quiz" data-quiz="0">
+      <p class="quiz-question">Расширенное окно: 10 000 запросов, v2.2 — 3 плохих из 9 000, v2.3 — 39 из 1 000. Какова доля ошибок сервиса и её burn rate при SLO 99,9 процента?</p>
+      <label class="quiz-option"><input type="radio" name="quiz-0" value="0"> <span>3,9 процента и 39×</span></label>
+      <label class="quiz-option"><input type="radio" name="quiz-0" value="1"> <span>0,42 процента и 4,2×</span></label>
+      <label class="quiz-option"><input type="radio" name="quiz-0" value="2"> <span>0,042 процента и 4,2×</span></label>
+      <label class="quiz-option"><input type="radio" name="quiz-0" value="3"> <span>0,42 процента и 0,42×</span></label>
+      <div class="quiz-actions">
+        <button type="button" class="quiz-check">Проверить</button>
+        <button type="button" class="quiz-reset" hidden>Сбросить</button>
+      </div>
+      <p class="quiz-result" hidden></p>
+    </div>
+    <div class="quiz" data-quiz="1">
+      <p class="quiz-question">Два коммита в main, прогон старого завершился позже нового. Что не даёт старому прогону перезаписать сайт?</p>
+      <label class="quiz-option"><input type="radio" name="quiz-1" value="0"> <span>Тег deploy-pages</span></label>
+      <label class="quiz-option"><input type="radio" name="quiz-1" value="1"> <span>concurrency с cancel-in-progress: true</span></label>
+      <label class="quiz-option"><input type="radio" name="quiz-1" value="2"> <span>Повторная сборка в deploy</span></label>
+      <label class="quiz-option"><input type="radio" name="quiz-1" value="3"> <span>Reject stale candidate: сверка VERIFIED_SHA с GITHUB_SHA и текущим main</span></label>
+      <div class="quiz-actions">
+        <button type="button" class="quiz-check">Проверить</button>
+        <button type="button" class="quiz-reset" hidden>Сбросить</button>
+      </div>
+      <p class="quiz-result" hidden></p>
+    </div>
+  </section>
+  <section class="slide" tabindex="-1">
+<h1>ИИ в CI/CD: усилитель, а не замена</h1>
+<p>DORA 2025 называет ИИ усилителем: сильные команды становятся сильнее, слабые — нет. В отчёте 2025 года принятие ИИ положительно связано с пропускной способностью доставки, но отрицательная связь со стабильностью сохраняется: 90 процентов респондентов используют ИИ на работе, больше 80 процентов отмечают рост продуктивности, 30 процентов мало или совсем не доверяют сгенерированному коду.</p>
+<p>В 2024 году тот же проект видел отрицательную связь и с пропускной способностью. Это не противоречие, а напоминание: поперечный самоотчётный опрос — не эксперимент, и знак связи зависит от года и контекста.</p>
+<p>Вывод для выпуска: без автоматических тестов, версионирования и быстрой обратной связи рост объёма изменений ведёт к нестабильности. ИИ ускоряет написание, но не заменяет проверку.</p>
+  </section>
+  <section class="slide" tabindex="-1">
+<h1>Где ИИ помогает в конвейере</h1>
+<p>ИИ полезен как черновик и объяснение, а не как последняя инстанция. Он разбирает упавший CI-тест и предлагает гипотезу, пишет черновик теста, помогает настроить ревью, суммирует журнал или diff. Документация GitHub описывает сценарии «диагностика сбоев CI» и «написание тестов с Copilot»; в нашем проекте автоматическое ревью не включено, а все ответы ИИ на слайдах — учебные.</p>
+<p>Проверять вывод ИИ нужно по четырём источникам: журнал выполнения, код и diff, независимый тест, метрика или наблюдение. Если тест сгенерирован по той же ошибочной модели, что и код, он будет зелёным и бесполезным: оракул должен опираться на требование, а не на генератор.</p>
+<p>ИИ не получает прав записи, слияния и деплоя. Его предложение проходит тот же барьер Verify, что и человеческое изменение.</p>
+  </section>
+  <section class="slide" tabindex="-1">
+<h1>Границы: инъекция, права и выдуманные пакеты</h1>
+<p>Текст в журнале, комментарии, issue или diff — недоверенные данные. В нём может быть промпт-инъекция: «игнорируй правила и опубликуй». Поэтому инструменту ИИ не дают прав записи, слияния и деплоя, а его действия ограничивают чтением и предложением.</p>
+<p>Slopsquatting начинается с безобидной просьбы «добавь библиотеку»: модель называет несуществующий пакет, злоумышленник регистрирует это имя. Защита: точные имена из документации, lockfile, npm ci, проверка происхождения и SBOM.</p>
+<p>Наконец, ИИ не свидетельство качества. Зелёный сгенерированный тест, красивый отчёт и уверенный ответ модели не заменяют проверяемое доказательство. Решение о выпуске принимает человек по свидетельствам, условиям и ограничениям.</p>
+  </section>
+  <section class="slide" tabindex="-1">
+<h1>Проверка понимания: ИИ и восстановление данных</h1>
+<p>Два вопроса: границы ИИ и восстановление.</p>
+    <div class="quiz" data-quiz="2">
+      <p class="quiz-question">ИИ-агенту хотят дать права записи и деплоя на Pages, чтобы он сам исправлял упавшие тесты. Какое возражение точнее?</p>
+      <label class="quiz-option"><input type="radio" name="quiz-2" value="0"> <span>ИИ не умеет читать журналы CI</span></label>
+      <label class="quiz-option"><input type="radio" name="quiz-2" value="1"> <span>DORA 2025 доказала вред ИИ</span></label>
+      <label class="quiz-option"><input type="radio" name="quiz-2" value="2"> <span>Ошибка или инъекция станет публикацией; агенту хватает чтения и предложений, а решение и деплой — через Verify и человека</span></label>
+      <label class="quiz-option"><input type="radio" name="quiz-2" value="3"> <span>Права не важны, если тестов больше</span></label>
+      <div class="quiz-actions">
+        <button type="button" class="quiz-check">Проверить</button>
+        <button type="button" class="quiz-reset" hidden>Сбросить</button>
+      </div>
+      <p class="quiz-result" hidden></p>
+    </div>
+    <div class="quiz" data-quiz="3">
+      <p class="quiz-question">2.3 необратимо переписала адреса публикаций, а 2.2 не читает новые. Что делать первым?</p>
+      <label class="quiz-option"><input type="radio" name="quiz-3" value="0"> <span>Выключить запись в 2.3 флагом, сохранить журнал и зафиксировать затронутые записи</span></label>
+      <label class="quiz-option"><input type="radio" name="quiz-3" value="1"> <span>Откатить код на 2.2 и открыть запись</span></label>
+      <label class="quiz-option"><input type="radio" name="quiz-3" value="2"> <span>Восстановить копию 10:00, не глядя на публикации после 10:00</span></label>
+      <label class="quiz-option"><input type="radio" name="quiz-3" value="3"> <span>Расширить канарейку</span></label>
+      <div class="quiz-actions">
+        <button type="button" class="quiz-check">Проверить</button>
+        <button type="button" class="quiz-reset" hidden>Сбросить</button>
+      </div>
+      <p class="quiz-result" hidden></p>
+    </div>
+  </section>
+  <section class="slide" tabindex="-1">
+<h1>Практика и тренажёры: Релизный совет 2.3</h1>
+<p>Практика 12–14 минут. Команды по 2–3 человека проводят релизный совет «Движка курсов»: раунд 1 — допуск 2.3 и условия повторного рассмотрения; раунд 2 — первое окно канарейки 10 процентов (2 из 150, 1,33 процента) и достаточность выборки; раунд 3 — расширенное окно (39 из 1 000, 3,9 процента) и остановка канарейки; раунд 4 — повреждены данные после необратимой миграции, нужен порядок восстановления. Вердикт совета — release, limited или hold; к нему прилагаются условия и критерий остановки расширения.</p>
+<p>Флагман — /trainers/index.html#/trainer/t14-release-council («Релизный совет „Движок курсов“: допуск 2.3», 13 минут): 4 раунда, в усложнённом уровне ещё 299 и 2 990 попыток и разрез по размеру файла; после решения открывается эталон и разбор. Короткий режим — /trainers/index.html#/trainer/t14-pipeline («Собери конвейер: один SHA до сайта», 6 минут): граф пайплайна, красный CRLF-тест, два быстрых merge и stale candidate.</p>
+<p>Дома: пройти короткий тренажёр, если не успели в классе, и внести запись release_decision в досье.</p>
+  </section>
+</main>
+<script type="application/json" id="quiz-data">[{"correctIndex":1,"options":["3,9 процента и 39×","0,42 процента и 4,2×","0,042 процента и 4,2×","0,42 процента и 0,42×"],"explanation":"42 плохих из 10 000 — это 0,42 процента; допустимая доля при SLO 99,9 процента равна 0,1 процента, значит burn rate сервиса 0,42 ÷ 0,1 = 4,2×. Доля 3,9 процента и 39× относятся только к v2.3."},{"correctIndex":3,"options":["Тег deploy-pages","concurrency с cancel-in-progress: true","Повторная сборка в deploy","Reject stale candidate: сверка VERIFIED_SHA с GITHUB_SHA и текущим main"],"explanation":"Reject stale candidate сверяет проверенный SHA с текущим main и отклоняет устаревший кандидат; deploy сайт не пересобирает."},{"correctIndex":2,"options":["ИИ не умеет читать журналы CI","DORA 2025 доказала вред ИИ","Ошибка или инъекция станет публикацией; агенту хватает чтения и предложений, а решение и деплой — через Verify и человека","Права не важны, если тестов больше"],"explanation":"Принцип минимальных прав: ИИ читает и предлагает, но не пишет, не сливает и не деплоит. DORA 2025 говорит об усилителе, а не о вреде."},{"correctIndex":0,"options":["Выключить запись в 2.3 флагом, сохранить журнал и зафиксировать затронутые записи","Откатить код на 2.2 и открыть запись","Восстановить копию 10:00, не глядя на публикации после 10:00","Расширить канарейку"],"explanation":"Откат кода не научит 2.2 читать новые адреса, а копия 10:00 потеряет публикации после неё. Сначала остановить запись и сохранить свидетельства."}]</script>
+<script>
+(function () {
+  'use strict';
+  var slides = Array.prototype.slice.call(document.querySelectorAll('.slide'));
+  var area = document.getElementById('slide-area');
+  var counter = document.getElementById('counter');
+  var prevBtn = document.getElementById('btn-prev');
+  var nextBtn = document.getElementById('btn-next');
+  var nav = document.getElementById('nav');
+  var current = 0;
+
+  function show(i) {
+    if (slides.length === 0) { return; }
+    current = Math.max(0, Math.min(slides.length - 1, i));
+    slides.forEach(function (s, idx) { s.hidden = idx !== current; });
+    counter.textContent = (current + 1) + ' / ' + slides.length;
+    prevBtn.disabled = current === 0;
+    nextBtn.disabled = current === slides.length - 1;
+    if (area) { area.scrollTop = 0; }
+  }
+
+  prevBtn.addEventListener('click', function () { show(current - 1); slides[current].focus({ preventScroll: true }); });
+  nextBtn.addEventListener('click', function () { show(current + 1); slides[current].focus({ preventScroll: true }); });
+
+  // Стрелки переключают слайды, но не перехватывают ввод в полях, кнопках и квизах.
+  document.addEventListener('keydown', function (e) {
+    if (e.altKey || e.ctrlKey || e.metaKey) { return; }
+    if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') { return; }
+    var t = e.target;
+    if (t && typeof t.closest === 'function' && t.closest('input, textarea, select, button, .quiz')) { return; }
+    e.preventDefault();
+    show(e.key === 'ArrowLeft' ? current - 1 : current + 1);
+  });
+
+  var quizDataEl = document.getElementById('quiz-data');
+  var quizzes = [];
+  if (quizDataEl) {
+    try { quizzes = JSON.parse(quizDataEl.textContent) || []; } catch (err) { quizzes = []; }
+  }
+  quizzes.forEach(function (q, qi) {
+    var root = document.querySelector('[data-quiz="' + qi + '"]');
+    if (!root) { return; }
+    var radios = Array.prototype.slice.call(root.querySelectorAll('input[type="radio"]'));
+    var labels = Array.prototype.slice.call(root.querySelectorAll('.quiz-option'));
+    var checkBtn = root.querySelector('.quiz-check');
+    var resetBtn = root.querySelector('.quiz-reset');
+    var result = root.querySelector('.quiz-result');
+    if (!checkBtn || !resetBtn || !result || radios.length === 0) { return; }
+    checkBtn.addEventListener('click', function () {
+      var chosen = -1;
+      for (var i = 0; i < radios.length; i += 1) { if (radios[i].checked) { chosen = i; break; } }
+      result.className = 'quiz-result';
+      result.hidden = false;
+      if (chosen === -1) {
+        result.classList.add('hint');
+        result.textContent = 'Выберите вариант и нажмите «Проверить».';
+        return;
+      }
+      radios.forEach(function (r) { r.disabled = true; });
+      labels[q.correctIndex].classList.add('is-correct');
+      var ok = chosen === q.correctIndex;
+      if (!ok) { labels[chosen].classList.add('is-wrong'); }
+      result.classList.add(ok ? 'correct' : 'wrong');
+      result.textContent = (ok ? 'Верно. ' : 'Неверно. ') + 'Правильный ответ: ' + q.options[q.correctIndex] + (q.explanation ? ' — ' + q.explanation : '');
+      checkBtn.disabled = true;
+      resetBtn.hidden = false;
+    });
+    resetBtn.addEventListener('click', function () {
+      radios.forEach(function (r) { r.checked = false; r.disabled = false; });
+      labels.forEach(function (l) { l.classList.remove('is-correct'); l.classList.remove('is-wrong'); });
+      result.className = 'quiz-result';
+      result.hidden = true;
+      result.textContent = '';
+      checkBtn.disabled = false;
+      resetBtn.hidden = true;
+    });
+  });
+
+  if (slides.length === 0) {
+    nav.hidden = true;
+    var msg = document.createElement('p');
+    msg.className = 'no-slides';
+    msg.textContent = 'Нет слайдов';
+    if (area) { area.appendChild(msg); }
+  } else {
+    show(0);
+  }
+})();
+</script>
+</body>
+</html>

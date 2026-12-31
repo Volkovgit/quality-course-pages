@@ -1,0 +1,330 @@
+<!DOCTYPE html>
+<html lang="ru" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>System Design и архитектура качества</title>
+<style>
+:root {
+  color-scheme: light;
+  --bg: #f2f4f7; --panel: #ffffff; --text: #1c2430; --muted: #5b6675;
+  --border: #d7dce3; --accent: #2f6fed; --accent-contrast: #ffffff; --code-bg: #eef1f5;
+  --ok-bg: #e6f6e9; --ok-border: #2e9e57; --ok-text: #1d6e3b;
+  --err-bg: #fdeaea; --err-border: #cf4b43; --err-text: #a03a34;
+}
+html[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #12161d; --panel: #1a2029; --text: #e8ecf2; --muted: #9aa5b4;
+  --border: #2b333f; --accent: #5c9bff; --accent-contrast: #0d1420; --code-bg: #232a35;
+  --ok-bg: #17301f; --ok-border: #3ba763; --ok-text: #8fd6a4;
+  --err-bg: #341c1c; --err-border: #c25850; --err-text: #eba9a4;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html, body { height: 100%; }
+body {
+  margin: 0; background: var(--bg); color: var(--text);
+  font: 16px/1.6 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  display: flex; flex-direction: column;
+}
+.topbar {
+  display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
+  padding: 10px 16px; background: var(--panel); border-bottom: 1px solid var(--border);
+}
+.topbar .spacer { flex: 1; }
+.topbar .hint { color: var(--muted); font-size: 0.9em; }
+button {
+  font: inherit; padding: 8px 16px; border-radius: 8px;
+  border: 1px solid var(--border); background: var(--panel); color: var(--text); cursor: pointer;
+}
+button:disabled { opacity: 0.45; cursor: default; }
+button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+input[type="radio"] { accent-color: var(--accent); }
+#counter { color: var(--muted); font-variant-numeric: tabular-nums; }
+#slide-area { flex: 1; overflow: auto; padding: 24px; }
+.slide {
+  max-width: 960px; margin: 0 auto; background: var(--panel);
+  border: 1px solid var(--border); border-radius: 12px; padding: 28px 32px; min-height: 60vh;
+}
+.slide:focus { outline: none; }
+.slide h1 { margin: 0 0 16px; font-size: 1.7em; line-height: 1.3; }
+.slide p { margin: 0 0 12px; white-space: pre-wrap; overflow-wrap: break-word; }
+.slide pre {
+  margin: 0 0 12px; padding: 12px 14px; background: var(--code-bg);
+  border: 1px solid var(--border); border-radius: 8px; overflow: auto;
+}
+.slide pre code {
+  font-family: ui-monospace, SFMono-Regular, Consolas, "Courier New", monospace;
+  font-size: 0.95em; white-space: pre;
+}
+.quiz {
+  border: 1px solid var(--border); border-radius: 10px; background: var(--bg);
+  padding: 14px 16px; margin: 0 0 12px;
+}
+.quiz-question { font-weight: 600; margin: 0 0 8px; }
+.quiz-option {
+  display: flex; align-items: flex-start; gap: 8px;
+  padding: 6px 8px; border-radius: 6px; cursor: pointer;
+}
+.quiz-option.is-correct { background: var(--ok-bg); outline: 1px solid var(--ok-border); }
+.quiz-option.is-wrong { background: var(--err-bg); outline: 1px solid var(--err-border); }
+.quiz-actions { display: flex; gap: 8px; margin-top: 10px; }
+.quiz-result { margin: 10px 0 0; padding: 10px 12px; border-radius: 8px; background: var(--code-bg); }
+.quiz-result.hint { color: var(--muted); }
+.quiz-result.correct { background: var(--ok-bg); border: 1px solid var(--ok-border); color: var(--ok-text); }
+.quiz-result.wrong { background: var(--err-bg); border: 1px solid var(--err-border); color: var(--err-text); }
+.no-slides { text-align: center; color: var(--muted); margin-top: 40px; }
+@media (max-width: 640px) {
+  #slide-area { padding: 12px; }
+  .slide { padding: 18px 16px; border-radius: 10px; min-height: 40vh; }
+  .topbar { padding: 8px 10px; gap: 8px; }
+  .topbar .hint { display: none; }
+  button { padding: 7px 12px; }
+}
+</style>
+</head>
+<body>
+<header class="topbar" id="nav">
+  <button type="button" id="btn-prev">Назад</button>
+  <button type="button" id="btn-next">Далее</button>
+  <span id="counter"></span>
+  <span class="spacer"></span>
+  <span class="hint">Стрелки ← → переключают слайды</span>
+</header>
+<main id="slide-area">
+  <section class="slide" tabindex="-1">
+<h1>System Design и архитектура качества</h1>
+<p>Занятие 7 курса «Оценка качества ПО». Сегодня отвечаем на вопрос: почему система из идеально написанных функций может упасть целиком — и какие решения принимаются до того, как написан код.</p>
+<p>После занятия вы сможете превратить атрибут качества в измеримый сценарий, выбрать тактику и назвать её цену, перевести SLO в бюджет ошибок, объяснить тайм-ауты, ретраи и идемпотентность, записать ADR и fitness function.</p>
+<p>Сквозной продукт — «движок курсов»: конспект превращается в HTML-презентацию, сборка идёт через POST /api/build, черновик хранится в хранилище. Числа модели в тренажёре помечены как учебные.</p>
+  </section>
+  <section class="slide" tabindex="-1">
+<h1>Три инцидента, которые объясняют тему</h1>
+<p>Knight Capital, 1 августа 2012 года: на одном из восьми серверов остался активен старый модуль Power Peg. За 45 минут исполнено около 4 млн ордеров, предналоговый убыток — около 440 млн долларов. Формально это ошибка развёртывания, но корень архитектурный: изоляция, лимиты и аварийный выключатель.</p>
+<p>CrowdStrike, 19 июля 2024 года: по данным RCA компании, ошибка в валидаторе контента пропустила некорректное обновление Channel File 291; пострадало около 8,5 млн Windows-устройств. Обновление ушло сразу на всю базу, без колец развёртывания.</p>
+<p>AWS us-east-1, в ночь с 19 на 20 октября 2025 года: гонка в автоматике DNS для DynamoDB привела к пустой записи регионального эндпоинта и каскаду отказов; восстановление заняло почти 15 часов. Общее у трёх историй одно: локальное изменение стало системным.</p>
+  </section>
+  <section class="slide" tabindex="-1">
+<h1>Хороший код — необходимое, но недостаточное условие</h1>
+<p>Качество системы — эмерджентное свойство: оно не складывается из качеств отдельных файлов. Система из идеально написанных сервисов может быть хрупкой из-за общей базы, синхронной цепочки вызовов, отсутствия тайм-аутов или единой зоны отказа.</p>
+<p>Три уровня: код отвечает за корректность функции, архитектура — за компоненты и связи, System Design — за поведение под нагрузкой, при отказах, в эксплуатации и при изменениях. Архитектура задаёт потолок качества, код определяет, насколько близко к нему удаётся подойти.</p>
+<p>Вся лекция держится на одной цепочке: атрибут → сценарий → тактика → метрика → цена. Атрибут — что важно бизнесу; сценарий — проверяемое требование; тактика — архитектурное решение; метрика — чем измеряем; цена — чем платим.</p>
+  </section>
+  <section class="slide" tabindex="-1">
+<h1>ISO/IEC 25010:2023: девять характеристик</h1>
+<p>Функциональная пригодность, производительность, совместимость, способность к взаимодействию (interaction capability), надёжность, защищённость (security), сопровождаемость, гибкость (flexibility), безопасность (safety).</p>
+<p>По сравнению с редакцией 2011 года usability заменена на interaction capability (включая инклюзивность и самоописательность), portability — на flexibility (включая масштабируемость), а safety добавлена. Не путайте security — защищённость от атак — и safety — безопасность для людей, среды и бизнеса.</p>
+<p>Архитектура сильнее всего задаёт производительность, надёжность, защищённость, сопровождаемость, гибкость и safety. Совместимость и interaction capability зависят от неё частично (доступность, защита от ошибок, обучаемость), функциональная пригодность — в основном от требований и логики. Стандарт — карта, а не чек-лист.</p>
+  </section>
+  <section class="slide" tabindex="-1">
+<h1>Сценарий качества: из прилагательного в требование</h1>
+<p>«Система должна быть надёжной» нельзя проверить. Сценарий качества состоит из шести частей: источник, стимул, объект, окружение, реакция, мера реакции. Он становится контрактом между бизнесом и архитектурой: под него подбирают тактики, пишут тесты и считают стоимость.</p>
+<p>Пример для «движка курсов»: когда автор нажимает «Собрать презентацию» (источник — автор курса, стимул), в условиях пика 500 запросов в минуту (окружение) POST /api/build (объект) возвращает готовый HTML (реакция) с p95 не выше 1 000 мс (мера).</p>
+    <div class="quiz" data-quiz="0">
+      <p class="quiz-question">Какой вариант является сценарием качества?</p>
+      <label class="quiz-option"><input type="radio" name="quiz-0" value="0"> <span>Система должна быстро собирать презентации и быть надёжной</span></label>
+      <label class="quiz-option"><input type="radio" name="quiz-0" value="1"> <span>Разработчик нажимает «Сохранить черновик», и черновик сохраняется</span></label>
+      <label class="quiz-option"><input type="radio" name="quiz-0" value="2"> <span>Когда хранилище отвечает дольше 2 с, PUT /api/draft возвращает 503 не позже чем через 2,5 с, доля таких ответов — не выше 0,1 %</span></label>
+      <label class="quiz-option"><input type="radio" name="quiz-0" value="3"> <span>Приложение написано на Node.js и использует атомарную запись файла</span></label>
+      <div class="quiz-actions">
+        <button type="button" class="quiz-check">Проверить</button>
+        <button type="button" class="quiz-reset" hidden>Сбросить</button>
+      </div>
+      <p class="quiz-result" hidden></p>
+    </div>
+  </section>
+  <section class="slide" tabindex="-1">
+<h1>Девятки и база месяца: 43,2 или 43,8 минуты</h1>
+<p>Каждый следующий «девять» меняет архитектуру, а не просто добавляет процентов. Считаем от 30-дневного месяца: 30 × 24 × 60 = 43 200 минут. Тогда 99,9 % — это 43,2 минуты простоя, 99,99 % — 4,32 минуты (259,2 секунды), 99,999 % — 25,92 секунды.</p>
+<p>Средний месяц — это 730 часов, или 43 800 минут: для него те же доли дают 43,8 минуты, 4,38 минуты и 26,28 секунды. В таблицах и на слайдах всегда подписывайте базу: 43,2 и 43,8 — это разные месяцы, а не ошибка округления. В году (365 дней) 99,9 % — 8,76 часа.</p>
+<p>Доступность — лишь часть надёжности: система может отвечать 200, но выдавать неверный результат. Поэтому рядом с доступностью всегда стоит корректность.</p>
+    <div class="quiz" data-quiz="1">
+      <p class="quiz-question">SLO 99,99 % за 30-дневный месяц (43 200 минут). Каков допустимый простой?</p>
+      <label class="quiz-option"><input type="radio" name="quiz-1" value="0"> <span>43,2 минуты</span></label>
+      <label class="quiz-option"><input type="radio" name="quiz-1" value="1"> <span>4,38 минуты</span></label>
+      <label class="quiz-option"><input type="radio" name="quiz-1" value="2"> <span>26 секунд</span></label>
+      <label class="quiz-option"><input type="radio" name="quiz-1" value="3"> <span>4,32 минуты</span></label>
+      <div class="quiz-actions">
+        <button type="button" class="quiz-check">Проверить</button>
+        <button type="button" class="quiz-reset" hidden>Сбросить</button>
+      </div>
+      <p class="quiz-result" hidden></p>
+    </div>
+  </section>
+  <section class="slide" tabindex="-1">
+<h1>SLI, SLO, SLA и бюджет ошибок</h1>
+<p>SLI — измеряемая величина: доля «хороших» событий. Для «движка курсов» хорошее событие — ответ 2xx не дольше 1,5 с (для /api/build — ещё и валидный HTML). SLO — внутренняя цель, например 99,9 % за скользящие 30 дней. SLA — контракт с последствиями; он может быть внешним или внутренним, но обычно содержит компенсации.</p>
+<p>Бюджет ошибок = 100 % − SLO. При потоке 100 запросов в минуту за 30 дней набегает 4 320 000 запросов; 0,1 % = 4 320 плохих. Это 43,2 минуты по 30-дневной базе — эквивалент при 100 запросах в минуту, а не отдельная метрика.</p>
+<p>Политика: пока бюджет есть, команда выпускает функции и рискует; бюджет исчерпан — релизы только на надёжность. Как считать burn rate и разбирать инцидент — на занятии 16.</p>
+  </section>
+  <section class="slide" tabindex="-1">
+<h1>Латентность: среднее значение врёт</h1>
+<p>Средняя задержка скрывает хвост: большинство запросов быстрые, а небольшая доля настолько медленная, что именно она определяет опыт пользователя и устойчивость системы. Поэтому в SLO смотрят на p95, p99 и p999, а не на среднее.</p>
+<p>p50 — медиана, типичный запрос. p95 — граница, выше которой 5 % запросов; p99 — хвост, каждый сотый запрос медленнее порога. Если p99 = 800 мс и запросов миллион в сутки, это 10 000 медленных взаимодействий в день.</p>
+<p>Хвост усиливается при fan-out: если запрос идёт к 100 независимым сервисам и у каждого 1 % медленных, вероятность встретить хотя бы один медленный — 1 − 0,99^100 ≈ 63 %. Один медленный сервис тормозит всю цепочку и запускает каскад.</p>
+  </section>
+  <section class="slide" tabindex="-1">
+<h1>Карта тактик: чем какой атрибут покупается</h1>
+<p>Доступность: резервирование, изоляция отказов, failover, ячейки (cells), деградация. Метрика — доля успешных запросов; цена — деньги, сложность, риск рассинхронизации.</p>
+<p>Производительность: кеш, асинхронность, CDN, батчинг, stateless-копии. Метрика — p99 и пропускная способность; цена — устаревание данных и сложность.</p>
+<p>Согласованность: кворум R + W &gt; N, консенсус, идемпотентность, outbox, saga. Метрика — доля аномалий и задержка репликации; цена — задержка и доступность. Долговечность: репликация, журнал упреждающей записи, бэкапы и проверка восстановления; метрики — RPO (сколько данных допустимо потерять) и RTO (сколько времени допустимо восстанавливаться).</p>
+<p>Защищённость: границы доверия, least privilege, mTLS, SBOM, подписи. Операбельность: метрики, логи, трейсы, canary, feature flags. Стоимость: right-sizing, жизненный цикл, зарезервированные мощности; метрика — стоимость на единицу. У каждой тактики есть цена — называйте её вслух.</p>
+  </section>
+  <section class="slide" tabindex="-1">
+<h1>Тайм-аут и ретраи: почему «повторить» опаснее, чем кажется</h1>
+<p>Тайм-аут должен быть меньше бюджета запроса. Если клиент ждёт внешний сервис 30 секунд, а бюджет ответа пользователю — 1,5 секунды, то даже успешный ответ бесполезен: пользователь уже ушёл, а поток и соединение заняты.</p>
+<p>Ретрай без ограничений превращает локальную деградацию в лавину. Пример: 500 запросов в секунду, тайм-аут 30 с и три немедленных повтора при отказе дают до четырёхкратной нагрузки на уже падающий сервис. В модели тренажёра наивная политика за 30 дней даёт 25 200 плохих запросов при бюджете 4 320 и 60 дублей публикаций.</p>
+<p>Что помогает: повторять только идемпотентные операции или передавать ключ идемпотентности; экспоненциальная задержка с джиттером (например, 200 мс, 600 мс, 1,8 с плюс случайный разброс) разводит повторы во времени и гасит синхронные волны. Как измерить p95 и p99 и проверить гипотезу «тайм-аут и повтор» нагрузочным экспериментом — на занятии 12.</p>
+  </section>
+  <section class="slide" tabindex="-1">
+<h1>Идемпотентность, предохранители и деградация</h1>
+<p>Идемпотентность: повтор операции с тем же ключом (Idempotency-Key: k-7f3) не создаёт вторую запись. Тайм-аут не означает «не выполнено» — коммит мог пройти, а ответ потеряться. Поэтому в договоре есть статус «неизвестно»: клиент повторяет с тем же ключом и узнаёт результат. Exactly-once доставка через ненадёжную сеть невозможна; exactly-once эффект достигается через at-least-once и идемпотентность.</p>
+<p>Circuit breaker: после 5 ошибок за 10 с размыкается на 30 с, затем пропускает одну пробу (half-open). Bulkhead: не более 12 одновременных вызовов хранилища, остальные быстро получают 503. Load shedding и graceful degradation: под пиком отключаем второстепенное, но сохраняем критический путь. Итог экспертной политики в тренажёре: 3 586 плохих (83 % бюджета), 0 дублей.</p>
+    <div class="quiz" data-quiz="2">
+      <p class="quiz-question">После тайм-аута PUT /api/draft клиент повторил запрос с тем же Idempotency-Key. Что должно произойти?</p>
+      <label class="quiz-option"><input type="radio" name="quiz-2" value="0"> <span>Вторая запись черновика, потому что первый запрос уже выполнился</span></label>
+      <label class="quiz-option"><input type="radio" name="quiz-2" value="1"> <span>Сервер вернёт результат первой операции без создания второй записи</span></label>
+      <label class="quiz-option"><input type="radio" name="quiz-2" value="2"> <span>Сервер вернёт 500, потому что ключ уже использован</span></label>
+      <label class="quiz-option"><input type="radio" name="quiz-2" value="3"> <span>Клиент должен создать новый черновик с другим идентификатором</span></label>
+      <div class="quiz-actions">
+        <button type="button" class="quiz-check">Проверить</button>
+        <button type="button" class="quiz-reset" hidden>Сбросить</button>
+      </div>
+      <p class="quiz-result" hidden></p>
+    </div>
+  </section>
+  <section class="slide" tabindex="-1">
+<h1>Согласованность и долговечность: где проходит граница правды</h1>
+<p>CAP: при сетевом разделении нельзя одновременно гарантировать строгую согласованность и полную доступность. Разделение — не выбор, а условие: сеть рвётся. Выбор делается для каждой операции: корзина может пожертвовать свежестью, а подтверждение оплаты — нет. PACELC добавляет: даже без разделения есть выбор между задержкой и согласованностью.</p>
+<p>Инструменты: кворум R + W &gt; N, консенсус для критичных метаданных, идемпотентные ключи, outbox для надёжной публикации событий, saga для распределённых транзакций.</p>
+<p>Долговечность — отдельная история. Репликация, журнал упреждающей записи, резервные копии и регулярные проверки восстановления. Правило 3-2-1: три копии, два носителя, одна копия вне площадки. RPO и RTO — разные требования и разные архитектуры.</p>
+  </section>
+  <section class="slide" tabindex="-1">
+<h1>Компромиссы: монолит, платформа, регионы, стоимость</h1>
+<p>Монолит или микросервисы — спор о границах команд и изменениях. Монолит проще в сборке и отладке; микросервисы дают независимые релизы и масштабирование, но добавляют сетевые сбои и распределённые транзакции. При неправильных границах получается распределённый монолит. Закон Конвея: архитектура повторяет структуру коммуникаций.</p>
+<p>Платформа: Kubernetes даёт контроль ценой операционной сложности, serverless — масштабирование до нуля ценой холодных стартов и lock-in, managed-сервисы — меньше рутины ценой премии. Multi-region — дорогой способ купить доступность; большинству достаточно multi-AZ, а ячейки и static stability ограничивают радиус поражения.</p>
+<p>Стоимость — такой же атрибут: FinOps считает стоимость запроса, арендатора, заказа, 1000 токенов. Supply chain: SBOM, SLSA, подписи и воспроизводимые сборки. LLM — вероятностный край при детерминированном ядре: тайм-ауты, fallback, лимит стоимости, evals.</p>
+  </section>
+  <section class="slide" tabindex="-1">
+<h1>Что было → что должно быть: CrowdStrike и AWS</h1>
+<p>CrowdStrike, 19 июля 2024 года: ошибка в валидаторе контента пропустила некорректное обновление, около 8,5 млн Windows-устройств получили сбой. Не было колец развёртывания, клиент не мог отложить установку, откат требовал ручных действий. Архитектурный ответ: canary и поэтапный выпуск, pinned-версии и окна обновления, автоматический откат.</p>
+<p>AWS us-east-1, 19–20 октября 2025 года: гонка в автоматике DNS для DynamoDB оставила пустую запись регионального эндпоинта; каскад задел EC2, NLB, Lambda, ECS, EKS, STS и Redshift. Восстановление заняло почти 15 часов и потребовало ручного вмешательства. Ответ: предохранители и ограничение скорости для автоматики, карта зависимостей, защита health-check от флаппинга, static stability.</p>
+<p>Общий вывод: сбой — штатный режим; проектируем радиус поражения и быстрое восстановление.</p>
+  </section>
+  <section class="slide" tabindex="-1">
+<h1>ADR, fitness functions и эволюция</h1>
+<p>ADR (Architecture Decision Record) — короткая запись решения: контекст, решение, альтернативы, последствия, статус. Незаписанное решение через год забудут.</p>
+<p>Fitness functions — исполняемые проверки архитектуры. В «движке курсов»: lib/builder.js и lib/renderB.js не требуют http, fs и server.js; сборка 30 слайдов — до 1 с; в HTML нет внешних script src и link href; лимит тела 5 МиБ даёт 413.</p>
+<p>Эволюция вместо переписывания: технический долг — кредит, опасен только неуправляемый; strangler fig, feature flags, параллельный запуск. Метрики DORA: время до изменения, частота деплоев, доля неудачных изменений, время восстановления после неудачного деплоя, rework rate.</p>
+    <div class="quiz" data-quiz="3">
+      <p class="quiz-question">Какая проверка лучше всего подходит на роль fitness function для правила «ядро сборки не зависит от сервера»?</p>
+      <label class="quiz-option"><input type="radio" name="quiz-3" value="0"> <span>Тест, который падает, если lib/builder.js или lib/renderB.js начинают требовать http, fs или server.js</span></label>
+      <label class="quiz-option"><input type="radio" name="quiz-3" value="1"> <span>Ревьюер проверяет импорты глазами при каждом изменении</span></label>
+      <label class="quiz-option"><input type="radio" name="quiz-3" value="2"> <span>Метрика покрытия строк выше 90 % для каталога lib</span></label>
+      <label class="quiz-option"><input type="radio" name="quiz-3" value="3"> <span>Еженедельный ручной отчёт о количестве файлов в проекте</span></label>
+      <div class="quiz-actions">
+        <button type="button" class="quiz-check">Проверить</button>
+        <button type="button" class="quiz-reset" hidden>Сбросить</button>
+      </div>
+      <p class="quiz-result" hidden></p>
+    </div>
+  </section>
+  <section class="slide" tabindex="-1">
+<h1>Практика: полигон устойчивости и конструктор сценария</h1>
+<p>Практика сегодня — два браузерных тренажёра. Флагман «Полигон устойчивости: 30 дней движка курсов» (13 минут): выберите SLO и политику из семи переключателей, прогоните месяц из четырёх событий и добейтесь допуска при 99,9 % — не более 4 320 плохих запросов и ноль дублей. Затем объясните вердикт, цену решения и остаточный риск.</p>
+<p>Короткий режим «Конструктор сценария качества „Движок курсов“» (6 минут): соберите сценарий из шести компонентов, проверьте совместимость стимула, окружения, реакции и меры, подберите способ проверки.</p>
+<p>Ссылки: /trainers/index.html#/trainer/t07-resilience и /trainers/index.html#/trainer/t07-scenario. Запись в досье — поля «обоснование», «цена», «остаточный риск» плюс JSON-экспорт. Дома: ADR на 5 строк по выбранной политике и расчёт бюджета ошибок для 99,95 % за 30 суток.</p>
+  </section>
+</main>
+<script type="application/json" id="quiz-data">[{"correctIndex":2,"options":["Система должна быстро собирать презентации и быть надёжной","Разработчик нажимает «Сохранить черновик», и черновик сохраняется","Когда хранилище отвечает дольше 2 с, PUT /api/draft возвращает 503 не позже чем через 2,5 с, доля таких ответов — не выше 0,1 %","Приложение написано на Node.js и использует атомарную запись файла"],"explanation":"Здесь есть источник, стимул, объект, окружение, реакция и измеримая мера. Первый вариант — прилагательные без меры, второй — обычное поведение без окружения и меры, четвёртый — факт о реализации."},{"correctIndex":3,"options":["43,2 минуты","4,38 минуты","26 секунд","4,32 минуты"],"explanation":"0,01 % от 43 200 минут = 4,32 минуты, или 259,2 секунды. 4,38 минуты получается для среднего месяца в 730 часов, 43,2 минуты — для 99,9 % по 30-дневной базе."},{"correctIndex":1,"options":["Вторая запись черновика, потому что первый запрос уже выполнился","Сервер вернёт результат первой операции без создания второй записи","Сервер вернёт 500, потому что ключ уже использован","Клиент должен создать новый черновик с другим идентификатором"],"explanation":"Ключ идемпотентности позволяет безопасно повторить операцию: если коммит уже прошёл, сервер возвращает результат первой операции, а не создаёт дубль. Именно так 60 неоднозначных публикаций в модели дают 0 дублей при включённой идемпотентности."},{"correctIndex":0,"options":["Тест, который падает, если lib/builder.js или lib/renderB.js начинают требовать http, fs или server.js","Ревьюер проверяет импорты глазами при каждом изменении","Метрика покрытия строк выше 90 % для каталога lib","Еженедельный ручной отчёт о количестве файлов в проекте"],"explanation":"Fitness function — автоматическая проверка архитектурного свойства: она падает при нарушении правила. Ревью и отчёт не автоматические."}]</script>
+<script>
+(function () {
+  'use strict';
+  var slides = Array.prototype.slice.call(document.querySelectorAll('.slide'));
+  var area = document.getElementById('slide-area');
+  var counter = document.getElementById('counter');
+  var prevBtn = document.getElementById('btn-prev');
+  var nextBtn = document.getElementById('btn-next');
+  var nav = document.getElementById('nav');
+  var current = 0;
+
+  function show(i) {
+    if (slides.length === 0) { return; }
+    current = Math.max(0, Math.min(slides.length - 1, i));
+    slides.forEach(function (s, idx) { s.hidden = idx !== current; });
+    counter.textContent = (current + 1) + ' / ' + slides.length;
+    prevBtn.disabled = current === 0;
+    nextBtn.disabled = current === slides.length - 1;
+    if (area) { area.scrollTop = 0; }
+  }
+
+  prevBtn.addEventListener('click', function () { show(current - 1); slides[current].focus({ preventScroll: true }); });
+  nextBtn.addEventListener('click', function () { show(current + 1); slides[current].focus({ preventScroll: true }); });
+
+  // Стрелки переключают слайды, но не перехватывают ввод в полях, кнопках и квизах.
+  document.addEventListener('keydown', function (e) {
+    if (e.altKey || e.ctrlKey || e.metaKey) { return; }
+    if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') { return; }
+    var t = e.target;
+    if (t && typeof t.closest === 'function' && t.closest('input, textarea, select, button, .quiz')) { return; }
+    e.preventDefault();
+    show(e.key === 'ArrowLeft' ? current - 1 : current + 1);
+  });
+
+  var quizDataEl = document.getElementById('quiz-data');
+  var quizzes = [];
+  if (quizDataEl) {
+    try { quizzes = JSON.parse(quizDataEl.textContent) || []; } catch (err) { quizzes = []; }
+  }
+  quizzes.forEach(function (q, qi) {
+    var root = document.querySelector('[data-quiz="' + qi + '"]');
+    if (!root) { return; }
+    var radios = Array.prototype.slice.call(root.querySelectorAll('input[type="radio"]'));
+    var labels = Array.prototype.slice.call(root.querySelectorAll('.quiz-option'));
+    var checkBtn = root.querySelector('.quiz-check');
+    var resetBtn = root.querySelector('.quiz-reset');
+    var result = root.querySelector('.quiz-result');
+    if (!checkBtn || !resetBtn || !result || radios.length === 0) { return; }
+    checkBtn.addEventListener('click', function () {
+      var chosen = -1;
+      for (var i = 0; i < radios.length; i += 1) { if (radios[i].checked) { chosen = i; break; } }
+      result.className = 'quiz-result';
+      result.hidden = false;
+      if (chosen === -1) {
+        result.classList.add('hint');
+        result.textContent = 'Выберите вариант и нажмите «Проверить».';
+        return;
+      }
+      radios.forEach(function (r) { r.disabled = true; });
+      labels[q.correctIndex].classList.add('is-correct');
+      var ok = chosen === q.correctIndex;
+      if (!ok) { labels[chosen].classList.add('is-wrong'); }
+      result.classList.add(ok ? 'correct' : 'wrong');
+      result.textContent = (ok ? 'Верно. ' : 'Неверно. ') + 'Правильный ответ: ' + q.options[q.correctIndex] + (q.explanation ? ' — ' + q.explanation : '');
+      checkBtn.disabled = true;
+      resetBtn.hidden = false;
+    });
+    resetBtn.addEventListener('click', function () {
+      radios.forEach(function (r) { r.checked = false; r.disabled = false; });
+      labels.forEach(function (l) { l.classList.remove('is-correct'); l.classList.remove('is-wrong'); });
+      result.className = 'quiz-result';
+      result.hidden = true;
+      result.textContent = '';
+      checkBtn.disabled = false;
+      resetBtn.hidden = true;
+    });
+  });
+
+  if (slides.length === 0) {
+    nav.hidden = true;
+    var msg = document.createElement('p');
+    msg.className = 'no-slides';
+    msg.textContent = 'Нет слайдов';
+    if (area) { area.appendChild(msg); }
+  } else {
+    show(0);
+  }
+})();
+</script>
+</body>
+</html>

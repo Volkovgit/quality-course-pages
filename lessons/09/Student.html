@@ -1,0 +1,325 @@
+<!DOCTYPE html>
+<html lang="ru" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Выбор тестов: оракул, границы, состояния</title>
+<style>
+:root {
+  color-scheme: light;
+  --bg: #f2f4f7; --panel: #ffffff; --text: #1c2430; --muted: #5b6675;
+  --border: #d7dce3; --accent: #2f6fed; --accent-contrast: #ffffff; --code-bg: #eef1f5;
+  --ok-bg: #e6f6e9; --ok-border: #2e9e57; --ok-text: #1d6e3b;
+  --err-bg: #fdeaea; --err-border: #cf4b43; --err-text: #a03a34;
+}
+html[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #12161d; --panel: #1a2029; --text: #e8ecf2; --muted: #9aa5b4;
+  --border: #2b333f; --accent: #5c9bff; --accent-contrast: #0d1420; --code-bg: #232a35;
+  --ok-bg: #17301f; --ok-border: #3ba763; --ok-text: #8fd6a4;
+  --err-bg: #341c1c; --err-border: #c25850; --err-text: #eba9a4;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html, body { height: 100%; }
+body {
+  margin: 0; background: var(--bg); color: var(--text);
+  font: 16px/1.6 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  display: flex; flex-direction: column;
+}
+.topbar {
+  display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
+  padding: 10px 16px; background: var(--panel); border-bottom: 1px solid var(--border);
+}
+.topbar .spacer { flex: 1; }
+.topbar .hint { color: var(--muted); font-size: 0.9em; }
+button {
+  font: inherit; padding: 8px 16px; border-radius: 8px;
+  border: 1px solid var(--border); background: var(--panel); color: var(--text); cursor: pointer;
+}
+button:disabled { opacity: 0.45; cursor: default; }
+button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+input[type="radio"] { accent-color: var(--accent); }
+#counter { color: var(--muted); font-variant-numeric: tabular-nums; }
+#slide-area { flex: 1; overflow: auto; padding: 24px; }
+.slide {
+  max-width: 960px; margin: 0 auto; background: var(--panel);
+  border: 1px solid var(--border); border-radius: 12px; padding: 28px 32px; min-height: 60vh;
+}
+.slide:focus { outline: none; }
+.slide h1 { margin: 0 0 16px; font-size: 1.7em; line-height: 1.3; }
+.slide p { margin: 0 0 12px; white-space: pre-wrap; overflow-wrap: break-word; }
+.slide pre {
+  margin: 0 0 12px; padding: 12px 14px; background: var(--code-bg);
+  border: 1px solid var(--border); border-radius: 8px; overflow: auto;
+}
+.slide pre code {
+  font-family: ui-monospace, SFMono-Regular, Consolas, "Courier New", monospace;
+  font-size: 0.95em; white-space: pre;
+}
+.quiz {
+  border: 1px solid var(--border); border-radius: 10px; background: var(--bg);
+  padding: 14px 16px; margin: 0 0 12px;
+}
+.quiz-question { font-weight: 600; margin: 0 0 8px; }
+.quiz-option {
+  display: flex; align-items: flex-start; gap: 8px;
+  padding: 6px 8px; border-radius: 6px; cursor: pointer;
+}
+.quiz-option.is-correct { background: var(--ok-bg); outline: 1px solid var(--ok-border); }
+.quiz-option.is-wrong { background: var(--err-bg); outline: 1px solid var(--err-border); }
+.quiz-actions { display: flex; gap: 8px; margin-top: 10px; }
+.quiz-result { margin: 10px 0 0; padding: 10px 12px; border-radius: 8px; background: var(--code-bg); }
+.quiz-result.hint { color: var(--muted); }
+.quiz-result.correct { background: var(--ok-bg); border: 1px solid var(--ok-border); color: var(--ok-text); }
+.quiz-result.wrong { background: var(--err-bg); border: 1px solid var(--err-border); color: var(--err-text); }
+.no-slides { text-align: center; color: var(--muted); margin-top: 40px; }
+@media (max-width: 640px) {
+  #slide-area { padding: 12px; }
+  .slide { padding: 18px 16px; border-radius: 10px; min-height: 40vh; }
+  .topbar { padding: 8px 10px; gap: 8px; }
+  .topbar .hint { display: none; }
+  button { padding: 7px 12px; }
+}
+</style>
+</head>
+<body>
+<header class="topbar" id="nav">
+  <button type="button" id="btn-prev">Назад</button>
+  <button type="button" id="btn-next">Далее</button>
+  <span id="counter"></span>
+  <span class="spacer"></span>
+  <span class="hint">Стрелки ← → переключают слайды</span>
+</header>
+<main id="slide-area">
+  <section class="slide" tabindex="-1">
+<h1>Выбор тестов: оракул, границы, состояния</h1>
+<p>Занятие 9 курса «Оценка качества ПО». Сегодня выбираем не «побольше тестов», а те, что первыми снимут главный риск перед демо.</p>
+<p>Ситуация прежняя: через 20 минут показ сервиса «Конспект → HTML-презентация», а в загрузку текста и публикацию только что вносили изменения.</p>
+<p>Сквозной продукт курса — реальное приложение konspekt-app: один черновик, три кнопки и один output/presentation.html. Правила S1–S4 про владельца и публикацию по адресу /p/&lt;id&gt; — проектная модель сервиса, а не реализованный функционал приложения.</p>
+<p>Цель занятия: собрать 6–8 приоритетных проверок с ожиданиями из требований, выбрать очередь под бюджет 20 минут и оформить один дефект-репорт.</p>
+  </section>
+  <section class="slide" tabindex="-1">
+<h1>Продукт, правила и границы применимости</h1>
+<p>Сервис принимает текст конспекта, строит предпросмотр, сохраняет черновик и публикует HTML-страницу. Для функции преобразования действуют правила R1–R6 из реального lib/renderB.js.</p>
+<p>R1: строка с точным началом «# » становится заголовком, удаляется только этот префикс. R2: остальные строки становятся абзацами, пробелы и символы сохраняются.</p>
+<p>R3: поддерживаются LF и CRLF, пустой документ даёт пустую строку, пустая строка внутри даёт пустой абзац. R4: символы &amp;, &lt; и &gt; экранируются. R5: функция чистая. R6: нестроковый вход вызывает TypeError.</p>
+<p>Для проектной модели сервиса: S1 — у документа есть владелец, S2 — публикация берёт сохранённый черновик, а не текст из редактора, S3 — повторная публикация обновляет страницу и версию, S4 — чужой доступ запрещён. В реальном konspekt-app этих функций нет.</p>
+  </section>
+  <section class="slide" tabindex="-1">
+<h1>Проверка и тестовый оракул</h1>
+<p>Проверка отвечает на четыре вопроса: что подготовили и с каким условием, что сделали, что ожидаем увидеть и на каком правиле основано ожидание.</p>
+<p>Источник ожидаемого результата называют тестовым оракулом. Им могут быть требование или спецификация, эталонная система, независимый расчёт, руководство или эксперт, а для регрессии — подтверждённое прошлое поведение.</p>
+<p>Код проверяемой программы и её текущий вывод оракулом не являются: если записать в ожидание то, что программа уже вернула, дефект закрепится в тесте. Ожидание фиксируем до запуска, а до выполнения на нужной версии статус проверки — «запланировано».</p>
+    <div class="quiz" data-quiz="0">
+      <p class="quiz-question">Что из перечисленного можно считать тестовым оракулом для проверки R2?</p>
+      <label class="quiz-option"><input type="radio" name="quiz-0" value="0"> <span>Текущий вывод renderB на этом входе</span></label>
+      <label class="quiz-option"><input type="radio" name="quiz-0" value="1"> <span>Исходный код renderB</span></label>
+      <label class="quiz-option"><input type="radio" name="quiz-0" value="2"> <span>Текст требования R2 о сохранении пробелов</span></label>
+      <label class="quiz-option"><input type="radio" name="quiz-0" value="3"> <span>Мнение коллеги, что «так исторически сложилось»</span></label>
+      <div class="quiz-actions">
+        <button type="button" class="quiz-check">Проверить</button>
+        <button type="button" class="quiz-reset" hidden>Сбросить</button>
+      </div>
+      <p class="quiz-result" hidden></p>
+    </div>
+  </section>
+  <section class="slide" tabindex="-1">
+<h1>Классы эквивалентности</h1>
+<p>Входы с одинаковым ожидаемым способом обработки объединяем в классы эквивалентности и берём из каждого хотя бы одного представителя.</p>
+<p>Для правила заголовка есть действительный класс «строка начинается с # » и недействительные классы: «#План» без пробела, «## План» с двумя решётками, « # План» с пробелом перед решёткой.</p>
+<p>Покрываем все классы, включая недействительные: ошибки чаще прячутся именно в них. Классы не пересекаются, а внутри одного класса не плодим дубли вроде десяти разных заголовков.</p>
+<p>Если подозреваем разные дефекты внутри класса, делим его по риску, а не по числу вариантов. Один представитель не доказывает, что весь класс обработан правильно.</p>
+  </section>
+  <section class="slide" tabindex="-1">
+<h1>Границы: 2-value и 3-value</h1>
+<p>Граничные значения применяют к упорядоченным классам: границы — минимум и максимум разбиения.</p>
+<p>Возраст 18–65 включительно. 2-value берёт каждую границу и ближайшего соседа из соседнего класса: 17 и 18 для нижней границы, 65 и 66 для верхней.</p>
+<p>3-value берёт границу и соседей с обеих сторон: 17, 18, 19 и 64, 65, 66. Он строже: если требование x ≤ 10 реализовано как x = 10, вход 9 ловит ошибку, а пара 10 и 11 может её пропустить.</p>
+<p>Пустая строка, один символ, только пробел — особые случаи, а не повод механически вычитать единицу. Числа 30 и 31 не граница, пока правило про 30 символов не задано.</p>
+    <div class="quiz" data-quiz="1">
+      <p class="quiz-question">Возраст от 18 до 65 включительно. Какой набор относится к 2-value BVA?</p>
+      <label class="quiz-option"><input type="radio" name="quiz-1" value="0"> <span>17, 18, 19, 64, 65, 66</span></label>
+      <label class="quiz-option"><input type="radio" name="quiz-1" value="1"> <span>17, 18, 65, 66</span></label>
+      <label class="quiz-option"><input type="radio" name="quiz-1" value="2"> <span>18, 65</span></label>
+      <label class="quiz-option"><input type="radio" name="quiz-1" value="3"> <span>0, 18, 65, 100</span></label>
+      <div class="quiz-actions">
+        <button type="button" class="quiz-check">Проверить</button>
+        <button type="button" class="quiz-reset" hidden>Сбросить</button>
+      </div>
+      <p class="quiz-result" hidden></p>
+    </div>
+  </section>
+  <section class="slide" tabindex="-1">
+<h1>Таблицы решений</h1>
+<p>Два условия публикации: есть ли сохранённый черновик и есть ли уже публикация. В таблице решений условия и действия — строки, а правила — столбцы.</p>
+<p>Для двух условий получается 2² = 4 комбинации. В клетках условий пишем T или F, «–» означает «несущественно», N/A — неосуществимо; в строках действий X значит «выполнить», пусто — «не выполнять».</p>
+<p>Есть черновик и нет публикации — первая публикация по S2. Есть и черновик, и публикация — повторная публикация по S3. Нет черновика и нет публикации — правило не задано, это вопрос к требованиям, а не ожидание ошибки. Сочетание «нет черновика, есть публикация» проверяем на достижимость.</p>
+<p>Полную таблицу можно сократить: удалить неосуществимые столбцы и свернуть столбцы с несущественными условиями.</p>
+<p>Попарное тестирование покрывает все пары значений параметров, а не все сочетания; оно полезно при многих независимых параметрах, но не заменяет таблицу для бизнес-правил.</p>
+  </section>
+  <section class="slide" tabindex="-1">
+<h1>Переходы состояний</h1>
+<p>Состояние — это то, в чём документ находится сейчас: нет черновика, сохранён «План А», «План А» опубликован, сохранён «План Б» при опубликованном «План А», опубликован «План Б». Отдельно живёт буфер редактора с несохранёнными правками.</p>
+<p>События: сохранить, опубликовать, изменить в редакторе без сохранения, снять с публикации. Таблица переходов задаёт, что происходит после события; пустые клетки — недопустимые переходы.</p>
+<p>Покрытие: все состояния, все допустимые переходы (0-switch), при высоком риске — все переходы с одной недопустимой попыткой на тест, чтобы она не маскировала другие дефекты.</p>
+<p>Действие «снять с публикации» в правилах не описано: записываем вопрос к требованиям, а не придумываем переход. Способ наблюдать версию тоже нужно уточнить; номер версии не выдумываем.</p>
+  </section>
+  <section class="slide" tabindex="-1">
+<h1>Исследовательское тестирование и уровни</h1>
+<p>Исследовательское тестирование: одновременно проектируем, выполняем и оцениваем пробы, выбирая следующую по наблюдениям. Полезно при неполных требованиях; работаем сессиями с чартером (целью), таймбоксом и разбором записей.</p>
+<p>Наблюдение ещё не дефект: фиксируем шаги, данные, версию и фактический результат, а затем сверяем с правилом. Если правила нет — это вопрос.</p>
+<p>Уровни по CTFL: компонентный, компонентная интеграция, системный, системная интеграция, приёмочный. Типы: функциональные и нефункциональные, по доступу к коду — чёрный и белый ящик.</p>
+<p>Smoke-набор — короткая проверка после сборки; регрессионный набор — проверка, что изменение не сломало прежнее поведение; подтверждение исправления (retest) — отдельная цель. Это назначение набора, а не уровень.</p>
+  </section>
+  <section class="slide" tabindex="-1">
+<h1>Риск, бюджет и статус planned</h1>
+<p>Приоритет проверки объясняем риском: ущерб от ошибки, вероятность такой ситуации и время на подготовку и выполнение. Псевдоточные баллы без статистики не используем.</p>
+<p>Бюджет 20 минут до демо: 14 минут на проверки и 6 минут на запись и перепроверку. В первую очередь берём проверки изменённых частей и наибольшего ущерба, а отложенные риски называем явно.</p>
+<p>Проверка, описанная как план, остаётся в статусе planned («запланировано»). Она не становится passed, пока не выполнена на нужной версии и условия не записаны.</p>
+<p>RTM связывает требование, проверку и статус; одной строки недостаточно, чтобы считать требование подтверждённым. Досье качества хранит решение и его ограничение.</p>
+  </section>
+  <section class="slide" tabindex="-1">
+<h1>Дефект-репорт и запись в досье</h1>
+<p>Дефект-репорт — описание расхождения, по которому другой человек повторит проверку. В нём есть ID, заголовок, дата и автор, версия и окружение, предусловия, шаги, ожидаемый и фактический результат, воспроизводимость «1 из N», серьёзность, приоритет, статус и ссылки на вложения.</p>
+<p>Причину дефекта в отчёт не записываем: это предположение, а не наблюдение.</p>
+<p>Серьёзность (severity) — величина ущерба; приоритет (priority) — срочность исправления. Редкий дефект может быть срочным, а опечатка на завтрашнем экране — важной.</p>
+<p>Запись досье качества (формат Д3) содержит 10 полей: ID записи, занятие, дата, версия продукта, требование или риск, метод проверки, результат и условия, ограничение вывода, решение или рекомендация, ссылка на артефакт. До запуска в результате пишем «запланировано».</p>
+  </section>
+  <section class="slide" tabindex="-1">
+<h1>Практика: 6–8 проверок и дефект-репорт</h1>
+<p>Работаем в парах 18 минут. Шаг 1, 6 минут: по шаблону «ID, условие и вход, действие, ожидание, правило, риск, время» составьте 6–8 приоритетных проверок для функции renderB и проектного сервиса S2–S3. Ожидание выводите из R1–R6 и S2–S3 до запуска.</p>
+<p>Шаг 2, 3 минуты: выберите набор под бюджет 20 минут (14 на выполнение плюс 6 на запись) и обоснуйте очередь и один сознательно отложенный риск.</p>
+<p>Шаг 3, 5 минут: оформите один дефект-репорт по выданному факту: «на входе "  План  курса " (2 пробела в начале, 2 внутри, 1 в конце) получено "&lt;p&gt;План  курса&lt;/p&gt;"». Укажите воспроизводимость, серьёзность и приоритет без выдуманной шкалы.</p>
+<p>Шаг 4, 4 минуты: сверка с эталоном и 1–2 работами у доски. Критерии: ожидание из требования, бюджет соблюдён, отложенный риск назван, отчёт воспроизводим, статус planned.</p>
+  </section>
+  <section class="slide" tabindex="-1">
+<h1>Эталон и разбор</h1>
+<p>Эталонный набор из семи проверок: «# План» и «#План», пробелы «  План  курса », пустой вход при сохранённом черновике, символы «&lt;b&gt;Важно&lt;/b&gt; &amp;», переносы LF и CRLF, первая и повторная публикация «План Б».</p>
+<p>Первая очередь: пустой вход (4 минуты), символы (4 минуты), повторная публикация (6 минут) и 6 минут на запись. Итого 4 + 4 + 6 + 6 = 20. Отложены заголовки, пробелы, переносы, первая публикация, чужой доступ, нестроковый вход.</p>
+<p>Проверки № 6 и № 7 отличаются сохранением: без него публикуется «План А», после — «План Б». Иная очередь допустима, если объяснены риск и бюджет.</p>
+    <div class="quiz" data-quiz="2">
+      <p class="quiz-question">Чем проверка № 7 отличается от проверки № 6?</p>
+      <label class="quiz-option"><input type="radio" name="quiz-2" value="0"> <span>№ 7 выполняется без сохранения «Плана Б»</span></label>
+      <label class="quiz-option"><input type="radio" name="quiz-2" value="1"> <span>№ 6 проверяет доступ чужого пользователя</span></label>
+      <label class="quiz-option"><input type="radio" name="quiz-2" value="2"> <span>№ 7 должна вернуть номер версии «2»</span></label>
+      <label class="quiz-option"><input type="radio" name="quiz-2" value="3"> <span>В № 7 перед публикацией «План Б» сохраняют, а в № 6 — нет</span></label>
+      <div class="quiz-actions">
+        <button type="button" class="quiz-check">Проверить</button>
+        <button type="button" class="quiz-reset" hidden>Сбросить</button>
+      </div>
+      <p class="quiz-result" hidden></p>
+    </div>
+  </section>
+  <section class="slide" tabindex="-1">
+<h1>ИИ предлагает проверки — человек обосновывает</h1>
+<p>Генеративная модель помогает предложить входы, оформить таблицу и найти пробелы, но оракулом не является. Ожидание всё равно выводим из требования R1–R6 или S2–S3.</p>
+<p>Типичная ошибка ИИ — много формулировок одного класса: десять обычных заголовков и ни одной повторной публикации. Считаем не число предложений, а покрытие классов, границ и переходов.</p>
+<p>Если одна модель пишет и код, и тесты, ошибка понимания требования может повториться в ожидании: это коррелированная слепая зона. Проверяйте полноту набора мутацией или независимым контрпримером, а не согласием другой модели.</p>
+<p>В запрос не отправляем рабочие или личные данные; учебные «План А» и «План Б» допустимы. Если инструмент запускал тесты, фиксируем версию, условия, наблюдения и статус, а не фразу «ИИ проверил».</p>
+  </section>
+  <section class="slide" tabindex="-1">
+<h1>Границы, особые случаи и мост к автотестам</h1>
+<p>Три проверки, которые часто пропускают. Один символ «А» — непустой документ, ожидается «&lt;p&gt;А&lt;/p&gt;», а не пустая строка. Один пробел « » — также непустой текст: ожидается «&lt;p&gt; &lt;/p&gt;», пробел сохраняется по R2. Число 42 без кавычек — нестрока: ожидается исключение TypeError по R6, а строка «42» была бы допустимым текстом.</p>
+<p>Эти ожидания проверяются прямым вызовом функции, а не загрузкой файла: уровень и способ входа меняют смысл проверки.</p>
+<p>Из проверки № 8 получается заготовка автотеста: подготовить вход и ожидание, вызвать функцию, точно сравнить результат. На следующем занятии мы превратим такие проверки в автотесты и научимся убивать ими мутантов.</p>
+  </section>
+  <section class="slide" tabindex="-1">
+<h1>Практика и тренажёр</h1>
+<p>Флагман: тренажёр t09-test-sandbox «Песочница выбора тестов: 20 минут до демо», 12 минут. В нём 19 кандидатов на проверки, бюджет 14 + 6 минут, ожидание фиксируется до запуска и сверяется с эталонной моделью, а затем набор прогоняется на 12 мутантах. Нужно назвать отложенные риски и выгрузить строки RTM и запись Д3 со статусом planned.</p>
+<p>Короткий режим: t09-publication-graph «Граф публикации: найди потерянное обновление», 6 минут. Студент строит путь событий, убивает три гипотезы-дефекта и выясняет, что «снять с публикации» — неописанное действие, вопрос к требованиям.</p>
+<p>Дома: дописать в досье 2–3 отложенные проверки и один вопрос к требованиям; прочитать справочник по ИИ-блоку; принести на занятие 10 одну проверку для превращения в автотест.</p>
+  </section>
+</main>
+<script type="application/json" id="quiz-data">[{"correctIndex":2,"options":["Текущий вывод renderB на этом входе","Исходный код renderB","Текст требования R2 о сохранении пробелов","Мнение коллеги, что «так исторически сложилось»"],"explanation":"Оракул — источник ожидания; требование R2 задаёт его до запуска. Код и текущий вывод оракулом быть не должны."},{"correctIndex":1,"options":["17, 18, 19, 64, 65, 66","17, 18, 65, 66","18, 65","0, 18, 65, 100"],"explanation":"2-value берёт каждую границу и одного ближайшего соседа из соседнего класса; набор с 19 и 64 — это 3-value."},{"correctIndex":3,"options":["№ 7 выполняется без сохранения «Плана Б»","№ 6 проверяет доступ чужого пользователя","№ 7 должна вернуть номер версии «2»","В № 7 перед публикацией «План Б» сохраняют, а в № 6 — нет"],"explanation":"S2 требует публиковать сохранённый черновик; S3 — чтобы повторная публикация обновила страницу. Номер версии не выдумываем."}]</script>
+<script>
+(function () {
+  'use strict';
+  var slides = Array.prototype.slice.call(document.querySelectorAll('.slide'));
+  var area = document.getElementById('slide-area');
+  var counter = document.getElementById('counter');
+  var prevBtn = document.getElementById('btn-prev');
+  var nextBtn = document.getElementById('btn-next');
+  var nav = document.getElementById('nav');
+  var current = 0;
+
+  function show(i) {
+    if (slides.length === 0) { return; }
+    current = Math.max(0, Math.min(slides.length - 1, i));
+    slides.forEach(function (s, idx) { s.hidden = idx !== current; });
+    counter.textContent = (current + 1) + ' / ' + slides.length;
+    prevBtn.disabled = current === 0;
+    nextBtn.disabled = current === slides.length - 1;
+    if (area) { area.scrollTop = 0; }
+  }
+
+  prevBtn.addEventListener('click', function () { show(current - 1); slides[current].focus({ preventScroll: true }); });
+  nextBtn.addEventListener('click', function () { show(current + 1); slides[current].focus({ preventScroll: true }); });
+
+  // Стрелки переключают слайды, но не перехватывают ввод в полях, кнопках и квизах.
+  document.addEventListener('keydown', function (e) {
+    if (e.altKey || e.ctrlKey || e.metaKey) { return; }
+    if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') { return; }
+    var t = e.target;
+    if (t && typeof t.closest === 'function' && t.closest('input, textarea, select, button, .quiz')) { return; }
+    e.preventDefault();
+    show(e.key === 'ArrowLeft' ? current - 1 : current + 1);
+  });
+
+  var quizDataEl = document.getElementById('quiz-data');
+  var quizzes = [];
+  if (quizDataEl) {
+    try { quizzes = JSON.parse(quizDataEl.textContent) || []; } catch (err) { quizzes = []; }
+  }
+  quizzes.forEach(function (q, qi) {
+    var root = document.querySelector('[data-quiz="' + qi + '"]');
+    if (!root) { return; }
+    var radios = Array.prototype.slice.call(root.querySelectorAll('input[type="radio"]'));
+    var labels = Array.prototype.slice.call(root.querySelectorAll('.quiz-option'));
+    var checkBtn = root.querySelector('.quiz-check');
+    var resetBtn = root.querySelector('.quiz-reset');
+    var result = root.querySelector('.quiz-result');
+    if (!checkBtn || !resetBtn || !result || radios.length === 0) { return; }
+    checkBtn.addEventListener('click', function () {
+      var chosen = -1;
+      for (var i = 0; i < radios.length; i += 1) { if (radios[i].checked) { chosen = i; break; } }
+      result.className = 'quiz-result';
+      result.hidden = false;
+      if (chosen === -1) {
+        result.classList.add('hint');
+        result.textContent = 'Выберите вариант и нажмите «Проверить».';
+        return;
+      }
+      radios.forEach(function (r) { r.disabled = true; });
+      labels[q.correctIndex].classList.add('is-correct');
+      var ok = chosen === q.correctIndex;
+      if (!ok) { labels[chosen].classList.add('is-wrong'); }
+      result.classList.add(ok ? 'correct' : 'wrong');
+      result.textContent = (ok ? 'Верно. ' : 'Неверно. ') + 'Правильный ответ: ' + q.options[q.correctIndex] + (q.explanation ? ' — ' + q.explanation : '');
+      checkBtn.disabled = true;
+      resetBtn.hidden = false;
+    });
+    resetBtn.addEventListener('click', function () {
+      radios.forEach(function (r) { r.checked = false; r.disabled = false; });
+      labels.forEach(function (l) { l.classList.remove('is-correct'); l.classList.remove('is-wrong'); });
+      result.className = 'quiz-result';
+      result.hidden = true;
+      result.textContent = '';
+      checkBtn.disabled = false;
+      resetBtn.hidden = true;
+    });
+  });
+
+  if (slides.length === 0) {
+    nav.hidden = true;
+    var msg = document.createElement('p');
+    msg.className = 'no-slides';
+    msg.textContent = 'Нет слайдов';
+    if (area) { area.appendChild(msg); }
+  } else {
+    show(0);
+  }
+})();
+</script>
+</body>
+</html>

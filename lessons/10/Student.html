@@ -1,0 +1,339 @@
+<!DOCTYPE html>
+<html lang="ru" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Автотесты: уровни, изоляция, мутанты</title>
+<style>
+:root {
+  color-scheme: light;
+  --bg: #f2f4f7; --panel: #ffffff; --text: #1c2430; --muted: #5b6675;
+  --border: #d7dce3; --accent: #2f6fed; --accent-contrast: #ffffff; --code-bg: #eef1f5;
+  --ok-bg: #e6f6e9; --ok-border: #2e9e57; --ok-text: #1d6e3b;
+  --err-bg: #fdeaea; --err-border: #cf4b43; --err-text: #a03a34;
+}
+html[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #12161d; --panel: #1a2029; --text: #e8ecf2; --muted: #9aa5b4;
+  --border: #2b333f; --accent: #5c9bff; --accent-contrast: #0d1420; --code-bg: #232a35;
+  --ok-bg: #17301f; --ok-border: #3ba763; --ok-text: #8fd6a4;
+  --err-bg: #341c1c; --err-border: #c25850; --err-text: #eba9a4;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html, body { height: 100%; }
+body {
+  margin: 0; background: var(--bg); color: var(--text);
+  font: 16px/1.6 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  display: flex; flex-direction: column;
+}
+.topbar {
+  display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
+  padding: 10px 16px; background: var(--panel); border-bottom: 1px solid var(--border);
+}
+.topbar .spacer { flex: 1; }
+.topbar .hint { color: var(--muted); font-size: 0.9em; }
+button {
+  font: inherit; padding: 8px 16px; border-radius: 8px;
+  border: 1px solid var(--border); background: var(--panel); color: var(--text); cursor: pointer;
+}
+button:disabled { opacity: 0.45; cursor: default; }
+button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+input[type="radio"] { accent-color: var(--accent); }
+#counter { color: var(--muted); font-variant-numeric: tabular-nums; }
+#slide-area { flex: 1; overflow: auto; padding: 24px; }
+.slide {
+  max-width: 960px; margin: 0 auto; background: var(--panel);
+  border: 1px solid var(--border); border-radius: 12px; padding: 28px 32px; min-height: 60vh;
+}
+.slide:focus { outline: none; }
+.slide h1 { margin: 0 0 16px; font-size: 1.7em; line-height: 1.3; }
+.slide p { margin: 0 0 12px; white-space: pre-wrap; overflow-wrap: break-word; }
+.slide pre {
+  margin: 0 0 12px; padding: 12px 14px; background: var(--code-bg);
+  border: 1px solid var(--border); border-radius: 8px; overflow: auto;
+}
+.slide pre code {
+  font-family: ui-monospace, SFMono-Regular, Consolas, "Courier New", monospace;
+  font-size: 0.95em; white-space: pre;
+}
+.quiz {
+  border: 1px solid var(--border); border-radius: 10px; background: var(--bg);
+  padding: 14px 16px; margin: 0 0 12px;
+}
+.quiz-question { font-weight: 600; margin: 0 0 8px; }
+.quiz-option {
+  display: flex; align-items: flex-start; gap: 8px;
+  padding: 6px 8px; border-radius: 6px; cursor: pointer;
+}
+.quiz-option.is-correct { background: var(--ok-bg); outline: 1px solid var(--ok-border); }
+.quiz-option.is-wrong { background: var(--err-bg); outline: 1px solid var(--err-border); }
+.quiz-actions { display: flex; gap: 8px; margin-top: 10px; }
+.quiz-result { margin: 10px 0 0; padding: 10px 12px; border-radius: 8px; background: var(--code-bg); }
+.quiz-result.hint { color: var(--muted); }
+.quiz-result.correct { background: var(--ok-bg); border: 1px solid var(--ok-border); color: var(--ok-text); }
+.quiz-result.wrong { background: var(--err-bg); border: 1px solid var(--err-border); color: var(--err-text); }
+.no-slides { text-align: center; color: var(--muted); margin-top: 40px; }
+@media (max-width: 640px) {
+  #slide-area { padding: 12px; }
+  .slide { padding: 18px 16px; border-radius: 10px; min-height: 40vh; }
+  .topbar { padding: 8px 10px; gap: 8px; }
+  .topbar .hint { display: none; }
+  button { padding: 7px 12px; }
+}
+</style>
+</head>
+<body>
+<header class="topbar" id="nav">
+  <button type="button" id="btn-prev">Назад</button>
+  <button type="button" id="btn-next">Далее</button>
+  <span id="counter"></span>
+  <span class="spacer"></span>
+  <span class="hint">Стрелки ← → переключают слайды</span>
+</header>
+<main id="slide-area">
+  <section class="slide" tabindex="-1">
+<h1>Автотесты: уровни, изоляция, мутанты</h1>
+<p>Занятие 10 курса «Оценка качества ПО». Речь пойдёт о проверках, которые выполняет машина, и о том, почему зелёный прогон ещё не доказывает правильность.</p>
+<p>Сквозной продукт — реальное приложение konspekt-app: редактор конспекта, один черновик, кнопки «Предпросмотр», «Сохранить черновик», «Собрать HTML» и один файл output/presentation.html.</p>
+<p>Учебный сервис с владельцем, публикацией по адресу /p/&lt;id&gt;, повторной публикацией и версией — это проектная модель S1–S4. В реальном konspekt-app её нет, и путать эти два слоя нельзя.</p>
+<p>Цель: научиться выбирать уровень и способ проверки, писать тест с ожиданием из требования, обеспечивать изоляцию и детерминизм и проверять силу тестов мутантами.</p>
+  </section>
+  <section class="slide" tabindex="-1">
+<h1>Два слоя: реальные тесты и учебная модель</h1>
+<p>В репозитории konspekt-app 121 автоматический тест на встроенном node:test: 84 проверки unit и contract запускаются командой npm run test:unit, 37 интеграционных HTTP-тестов — командой npm run test:api.</p>
+<p>Браузерные тесты используют библиотеку playwright 1.65.1 внутри node:test и обычных assert; отдельного раннера @playwright/test в проекте нет. Поэтому пример с import { test, expect } from '@playwright/test' к нашему репозиторию не относится.</p>
+<p>Реальные проверки охватывают unit, контракт, API, визуальные сценарии, E2E, smoke и Pages. Учебная модель S1–S4 нужна для тренировки выбора проверок, но её нельзя выдавать за работающий сервис.</p>
+  </section>
+  <section class="slide" tabindex="-1">
+<h1>Тест, оракул и сильное утверждение</h1>
+<p>Тест состоит из подготовки входных данных, действия и проверки. Ожидаемый результат берут из требования до запуска; если записать в ожидание текущий вывод функции, дефект закрепится в тесте.</p>
+<p>Один тест описывает один связный сценарий. Несколько сравнений допустимы, если относятся к его результату, а несвязанные случаи лучше разделить.</p>
+<p>Слабое утверждение assert.ok(renderB('#План')) проходит и тогда, когда функция ошибочно вернула &lt;h1&gt;План&lt;/h1&gt;. Точное сравнение assert.equal(renderB('#План'), '&lt;p&gt;#План&lt;/p&gt;') такой дефект ловит.</p>
+<p>Пустой вход — допустимая граница, а не негативный тест. Негативный тест проверяет нестроковый вход: assert.throws(() =&gt; renderB(42), TypeError) требует именно TypeError, а не любое падение.</p>
+    <div class="quiz" data-quiz="0">
+      <p class="quiz-question">Почему assert.ok(renderB('#План')) — слабая проверка?</p>
+      <label class="quiz-option"><input type="radio" name="quiz-0" value="0"> <span>Потому что assert.ok работает только со строками</span></label>
+      <label class="quiz-option"><input type="radio" name="quiz-0" value="1"> <span>Потому что renderB не принимает вход «#План»</span></label>
+      <label class="quiz-option"><input type="radio" name="quiz-0" value="2"> <span>Она проходит и при ошибочном &lt;h1&gt;План&lt;/h1&gt;, потому что проверяет лишь непустой результат</span></label>
+      <label class="quiz-option"><input type="radio" name="quiz-0" value="3"> <span>Потому что в тесте нет await</span></label>
+      <div class="quiz-actions">
+        <button type="button" class="quiz-check">Проверить</button>
+        <button type="button" class="quiz-reset" hidden>Сбросить</button>
+      </div>
+      <p class="quiz-result" hidden></p>
+    </div>
+  </section>
+  <section class="slide" tabindex="-1">
+<h1>Уровни, пирамида и назначение набора</h1>
+<p>Уровни по CTFL: компонентный (unit), компонентная интеграция, системный, системная интеграция и приёмочный. API-тест может быть интеграционным, если проверяет взаимодействие настоящих модулей через HTTP. Сквозной сценарий — не отдельный уровень, а полный путь пользователя.</p>
+<p>Пирамида — эвристика, а не норматив с процентами: много узких быстрых проверок, меньше интеграционных и небольшая доля полных путей. Форма зависит от архитектуры: у продукта с богатым интерфейсом и внешними зависимостями доля E2E выше.</p>
+<p>Назначение набора: smoke — короткая проверка после сборки, регрессия — защита прежнего поведения, retest — подтверждение исправления. В konspekt-app есть smoke на 3 проверки, но зелёный smoke не заменяет полный регрессионный прогон.</p>
+  </section>
+  <section class="slide" tabindex="-1">
+<h1>Тестовые дубли и изоляция данных</h1>
+<p>Дубль заменяет настоящую зависимость: dummy — заполнитель, stub — заранее заданный ответ, spy — обёртка, записывающая вызовы, mock — проверка взаимодействий, fake — упрощённая реализация вроде хранилища в памяти.</p>
+<p>Дубль даёт воспроизводимость, но не подтверждает реальную запись, формат и чтение. Fake часто создаёт ложное чувство «сохранение проверено». Мок проверяет вашу модель зависимости, а не саму зависимость.</p>
+<p>Изоляция данных: у каждого теста свои пользователь, хранилище и временный каталог; состояние создаётся заново и очищается после падения. Тест не должен зависеть от порядка запуска и следов соседнего теста. Два пользователя в одном сценарии доступа — это данные одного теста, а не двух независимых.</p>
+    <div class="quiz" data-quiz="1">
+      <p class="quiz-question">Чем fake отличается от stub?</p>
+      <label class="quiz-option"><input type="radio" name="quiz-1" value="0"> <span>Fake — упрощённая реализация, stub — заранее заданный ответ</span></label>
+      <label class="quiz-option"><input type="radio" name="quiz-1" value="1"> <span>Fake всегда обращается к настоящей базе данных</span></label>
+      <label class="quiz-option"><input type="radio" name="quiz-1" value="2"> <span>Stub записывает вызовы, а fake их запрещает</span></label>
+      <label class="quiz-option"><input type="radio" name="quiz-1" value="3"> <span>Это одно и то же, разница только в названии библиотеки</span></label>
+      <div class="quiz-actions">
+        <button type="button" class="quiz-check">Проверить</button>
+        <button type="button" class="quiz-reset" hidden>Сбросить</button>
+      </div>
+      <p class="quiz-result" hidden></p>
+    </div>
+  </section>
+  <section class="slide" tabindex="-1">
+<h1>Настоящие тесты: API, изоляция и подмена сети</h1>
+<p>В tests/api/api.test.js сервер поднимается на отдельном порту 3111, данные лежат во временных каталогах, запросы идут через fetch: PUT /api/draft, GET /api/draft, POST /api/build, GET /output/presentation.html.</p>
+<p>Тесты проверяют коды 400, 404, 405, 413 и важную деталь: при ошибке сборки сервер отвечает HTTP 200 с ok: false, а последняя удачная сборка не затирается. HTTP-статус сам по себе не равен бизнес-успеху.</p>
+<p>В tests/visual/editor.visual.test.js есть реальный пример подмены сети: page.route('**/api/draft', ...) прерывает PUT, после чего тест проверяет сообщение об ошибке, сохранённый признак несохранённых изменений, снова доступную кнопку и неизменность файла черновика. Маршрут объявляют до действия и не забывают await.</p>
+  </section>
+  <section class="slide" tabindex="-1">
+<h1>Детерминизм и ожидание наблюдаемого состояния</h1>
+<p>Ожидание должно опираться на наблюдаемое состояние: текст в поле, сообщение статуса, заголовок страницы, появление элемента. Фиксированная пауза waitForTimeout(1000) не гарантирует ни медленную сеть, ни быстрый ответ и делает тест либо хрупким, либо медленным.</p>
+<p>Playwright-локаторы обращаются к ролям и доступным именам: getByRole('textbox', { name: 'Конспект' }), getByRole('button', { name: 'Сохранить черновик' }). В раннере @playwright/test web-first утверждение toHaveText само повторяет проверку до таймаута; в нашем репозитории тесты на node:test ждут наблюдаемое состояние без фиксированной паузы.</p>
+<p>В реальном E2E-тесте путь автора проходит целиком: ввод текста, сохранение, сборка, открытие HTML. Отдельно проверяются работа собранного файла по file:// после остановки сервера и восстановление черновика после перезапуска.</p>
+  </section>
+  <section class="slide" tabindex="-1">
+<h1>Нестабильность, retry и карантин</h1>
+<p>Причины нестабильных тестов: фиксированные паузы, хрупкие селекторы, общие данные и зависимость от порядка, сеть и таймауты, анимации и гонки, а также настоящий редкий дефект продукта.</p>
+<p>Повторный запуск — инструмент диагностики, а не исправление. Он помогает отличить плавающий сбой от стабильного, но первый сбой нужно сохранить и разобрать: Playwright помечает такой тест как flaky и показывает оба результата. Массовый переход в «зелёный» через retry прячет причину.</p>
+<p>Карантин допустим только как временная мера: у теста есть владелец, срок, задача и условие выхода. Без разбора карантин маскирует реальную гонку или дефект, поэтому бессрочный test.skip недопустим.</p>
+    <div class="quiz" data-quiz="2">
+      <p class="quiz-question">Команда включает retry=2, и упавший тест становится зелёным. Что это значит?</p>
+      <label class="quiz-option"><input type="radio" name="quiz-2" value="0"> <span>Дефект исправлен, тест можно считать надёжным</span></label>
+      <label class="quiz-option"><input type="radio" name="quiz-2" value="1"> <span>Это диагностика: первый сбой сохраняется, причина не устранена</span></label>
+      <label class="quiz-option"><input type="radio" name="quiz-2" value="2"> <span>Нужно удалить тест из набора</span></label>
+      <label class="quiz-option"><input type="radio" name="quiz-2" value="3"> <span>Нужно увеличить retry до 5, пока тест не станет стабильным</span></label>
+      <div class="quiz-actions">
+        <button type="button" class="quiz-check">Проверить</button>
+        <button type="button" class="quiz-reset" hidden>Сбросить</button>
+      </div>
+      <p class="quiz-result" hidden></p>
+    </div>
+  </section>
+  <section class="slide" tabindex="-1">
+<h1>Покрытие не равно обнаружению</h1>
+<p>Покрытие показывает, какой код исполнялся, но не показывает, способны ли ожидания отличить правильный результат от ошибочного.</p>
+<p>Проверено на реальном renderB: шесть тестов проходят 100% строк, 100% ветвей и 100% функций. В наборе заголовок «# План», пробелы, пустой вход, CRLF, экранирование и TypeError для 42, null, массива и объекта.</p>
+<p>При этом мутант, заменивший условие line.startsWith('# ') на line.startsWith('#'), выживает: ни один вход в наборе не начинается с решётки без пробела. Все шесть тестов зелёные и на эталоне, и на мутанте.</p>
+<p>Добавляем вход «#План» с ожиданием &lt;p&gt;#План&lt;/p&gt; — мутант убит. Поэтому покрытие дополняют мутационной проверкой и анализом рисков, а не используют как единственный критерий готовности.</p>
+  </section>
+  <section class="slide" tabindex="-1">
+<h1>Актуальный мутант и контрпримеры</h1>
+<p>Мутант M1 меняет только предикат: line.startsWith('# ') превращается в line.startsWith('#'), а slice(2) остаётся прежним. Проверено запуском Node.</p>
+<p>Вход «# План» проходит и в эталоне, и у мутанта: оба возвращают &lt;h1&gt;План&lt;/h1&gt;, поэтому убить M1 он не может.</p>
+<p>Вход «#План» у эталона даёт &lt;p&gt;#План&lt;/p&gt;, а у мутанта &lt;h1&gt;лан&lt;/h1&gt;: тег неверный и текст обрезан. Входы «#x» и «##» дают у мутанта &lt;h1&gt;&lt;/h1&gt; вместо абзаца. Любой из них убивает M1.</p>
+<p>Вход « #x» с ведущим пробелом не различает: первый символ не решётка, оба возвращают &lt;p&gt; #x&lt;/p&gt;. Выражение indexOf('#') === 0 эквивалентно startsWith('#') и даёт тот же результат, а не отдельный дефект.</p>
+    <div class="quiz" data-quiz="3">
+      <p class="quiz-question">Какой вход убивает мутанта startsWith('#') при сохранённом slice(2)?</p>
+      <label class="quiz-option"><input type="radio" name="quiz-3" value="0"> <span># План</span></label>
+      <label class="quiz-option"><input type="radio" name="quiz-3" value="1"> <span> #x</span></label>
+      <label class="quiz-option"><input type="radio" name="quiz-3" value="2"> <span>  текст  </span></label>
+      <label class="quiz-option"><input type="radio" name="quiz-3" value="3"> <span>#План</span></label>
+      <div class="quiz-actions">
+        <button type="button" class="quiz-check">Проверить</button>
+        <button type="button" class="quiz-reset" hidden>Сбросить</button>
+      </div>
+      <p class="quiz-result" hidden></p>
+    </div>
+  </section>
+  <section class="slide" tabindex="-1">
+<h1>Написать тест, который убивает мутанта</h1>
+<p>В node:test тест оформляют функцией test с именем и колбэком. Внутри готовят вход и ожидание из требования, вызывают функцию и сравнивают результат.</p>
+<pre><code>const { test } = require('node:test');
+const assert = require('node:assert/strict');
+const { renderB } = require('./lib/renderB');
+
+test('R1: #План — не заголовок', () =&gt; {
+  const input = '#План';
+  const expected = '&lt;p&gt;#План&lt;/p&gt;'; // R1, R2
+  assert.equal(renderB(input), expected);
+});</code></pre>
+<p>Такой тест обязан проходить на эталоне и падать на мутанте. Проверка «упал ли тест на мутанте» и есть доказательство силы теста.</p>
+<p>Для нестрокового входа пишем assert.throws(() =&gt; renderB(42), TypeError): важно проверить и тип исключения, а не только факт падения. Для сервиса ожидание формулируют по S2 и S3, а запускают на конкретной версии.</p>
+  </section>
+  <section class="slide" tabindex="-1">
+<h1>Практика: выбери способ и напиши проверку</h1>
+<p>Практика занимает 8 минут: 5 минут в парах и 3 минуты разбора. Четыре случая: 1) «#План» и точный HTML; 2) публикация «План Б» после сохранения «Плана А»; 3) пустой ввод при старом черновике; 4) подозрение, что старый текст возвращается после обновления страницы.</p>
+<p>Для каждого случая выберите: автоматизировать или проверять человеком, уровень, настоящие компоненты, ожидание из правила и непроверенный риск. Для случая 1 напишите мини-тест из 4–6 строк: вход, ожидание, assert.equal, правило и указание, какого мутанта он убивает.</p>
+<p>Критерии: способ обоснован риском и стоимостью, ожидание выведено из R1–R6 или S2–S3, граница названа, статус проверки — planned. Сдаём 4 строки таблицы и код теста; через 5 минут — разбор.</p>
+  </section>
+  <section class="slide" tabindex="-1">
+<h1>Разбор образца</h1>
+<p>Для случая 1: unit-тест на renderB без сервера и браузера, вход «#План», ожидание «&lt;p&gt;#План&lt;/p&gt;» по R1 и R2; он убивает мутанта startsWith('#') при сохранённом slice(2). Слабый вариант «# План» мутанта не убивает.</p>
+<p>Для случая 2: интеграционный или E2E-тест на реальном конвейере konspekt-app: сохранить, собрать, открыть HTML; для проектной модели S3 — проверить повторную публикацию. Допустимая альтернатива — E2E, если обоснованы стоимость и риск.</p>
+<p>Для случая 3: unit-тест на пустой вход при сохранённом черновике: ожидание пустой строки по R3 и неизменность черновика; в реальном приложении черновик живёт в data/draft.json.</p>
+<p>Для случая 4: исследовательская сессия человеком, потому что правило поведения после обновления страницы не задано; наблюдение фиксируем, но не объявляем дефектом без требования.</p>
+  </section>
+  <section class="slide" tabindex="-1">
+<h1>ИИ пишет тест — кто пишет оракул</h1>
+<p>Пять минут на главный риск 2026 года. Модель может быстро предложить тест, но ожидание всё равно выводится из требования, а не из сгенерированного кода.</p>
+<p>Три ловушки. Тавтология: assert.equal(fn(x), fn(x)) проходит всегда. Снапшот с дефектом: текущий вывод записан как эталон и закрепляет ошибку. Мок-тест: проверяется вызов мока, а не поведение продукта.</p>
+<p>Исследование 2026 года на 145 pull request (препринт arXiv:2610.11835) нашло, что 8–17% сгенерированных регрессионных тестов закрепляли ошибочное поведение; это данные выборки, а не норма. Поэтому сгенерированный тест проверяют мутацией или контрпримером, а не согласием второй модели. Человек подписывает решение.</p>
+  </section>
+  <section class="slide" tabindex="-1">
+<h1>Практика и тренажёр</h1>
+<p>Флагман: t10-mutants «Выживание мутанта: собери набор для renderB», 13 минут. Вы собираете проверки в базовом режиме или пишете свой JS-тест, который исполняется в изолированном воркере против эталона и шести мутантов. Цель — 6 из 6 убитых при нуле ложных падений на эталоне; в усложнении — уложиться в три проверки и объяснить контрпример. Экспорт даёт запись test_run для досье с пометкой «учебная модель».</p>
+<p>Короткий режим: t10-flaky-lab «Нестабильность под микроскопом: 20 прогонов», 6 минут. По журналу трёх тестов нужно различить общие данные, тайминг и реальный дефект, увидеть, что retry не лечит, и заполнить карточку карантина с владельцем и сроком.</p>
+<p>Дома: свой тест, убивающий мутанта, и запись в досье по формату Д3; короткий тренажёр — для закрепления.</p>
+  </section>
+</main>
+<script type="application/json" id="quiz-data">[{"correctIndex":2,"options":["Потому что assert.ok работает только со строками","Потому что renderB не принимает вход «#План»","Она проходит и при ошибочном \u003ch1>План\u003c/h1>, потому что проверяет лишь непустой результат","Потому что в тесте нет await"],"explanation":"assert.ok проверяет истинность значения, а не точное соответствие ожиданию из R1 и R2."},{"correctIndex":0,"options":["Fake — упрощённая реализация, stub — заранее заданный ответ","Fake всегда обращается к настоящей базе данных","Stub записывает вызовы, а fake их запрещает","Это одно и то же, разница только в названии библиотеки"],"explanation":"Stub возвращает подготовленный ответ, fake — упрощённая реализация; spy записывает вызовы, mock проверяет взаимодействия."},{"correctIndex":1,"options":["Дефект исправлен, тест можно считать надёжным","Это диагностика: первый сбой сохраняется, причина не устранена","Нужно удалить тест из набора","Нужно увеличить retry до 5, пока тест не станет стабильным"],"explanation":"Retry не лечит причину; первый сбой сохраняют, разбирают и при необходимости временно отправляют тест в карантин с владельцем и сроком."},{"correctIndex":3,"options":["# План"," #x","  текст  ","#План"],"explanation":"«#План» начинается с решётки, но не с «# »: эталон возвращает абзац, мутант — \u003ch1>лан\u003c/h1>. «# План» и « #x» у обоих дают одинаковый результат."}]</script>
+<script>
+(function () {
+  'use strict';
+  var slides = Array.prototype.slice.call(document.querySelectorAll('.slide'));
+  var area = document.getElementById('slide-area');
+  var counter = document.getElementById('counter');
+  var prevBtn = document.getElementById('btn-prev');
+  var nextBtn = document.getElementById('btn-next');
+  var nav = document.getElementById('nav');
+  var current = 0;
+
+  function show(i) {
+    if (slides.length === 0) { return; }
+    current = Math.max(0, Math.min(slides.length - 1, i));
+    slides.forEach(function (s, idx) { s.hidden = idx !== current; });
+    counter.textContent = (current + 1) + ' / ' + slides.length;
+    prevBtn.disabled = current === 0;
+    nextBtn.disabled = current === slides.length - 1;
+    if (area) { area.scrollTop = 0; }
+  }
+
+  prevBtn.addEventListener('click', function () { show(current - 1); slides[current].focus({ preventScroll: true }); });
+  nextBtn.addEventListener('click', function () { show(current + 1); slides[current].focus({ preventScroll: true }); });
+
+  // Стрелки переключают слайды, но не перехватывают ввод в полях, кнопках и квизах.
+  document.addEventListener('keydown', function (e) {
+    if (e.altKey || e.ctrlKey || e.metaKey) { return; }
+    if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') { return; }
+    var t = e.target;
+    if (t && typeof t.closest === 'function' && t.closest('input, textarea, select, button, .quiz')) { return; }
+    e.preventDefault();
+    show(e.key === 'ArrowLeft' ? current - 1 : current + 1);
+  });
+
+  var quizDataEl = document.getElementById('quiz-data');
+  var quizzes = [];
+  if (quizDataEl) {
+    try { quizzes = JSON.parse(quizDataEl.textContent) || []; } catch (err) { quizzes = []; }
+  }
+  quizzes.forEach(function (q, qi) {
+    var root = document.querySelector('[data-quiz="' + qi + '"]');
+    if (!root) { return; }
+    var radios = Array.prototype.slice.call(root.querySelectorAll('input[type="radio"]'));
+    var labels = Array.prototype.slice.call(root.querySelectorAll('.quiz-option'));
+    var checkBtn = root.querySelector('.quiz-check');
+    var resetBtn = root.querySelector('.quiz-reset');
+    var result = root.querySelector('.quiz-result');
+    if (!checkBtn || !resetBtn || !result || radios.length === 0) { return; }
+    checkBtn.addEventListener('click', function () {
+      var chosen = -1;
+      for (var i = 0; i < radios.length; i += 1) { if (radios[i].checked) { chosen = i; break; } }
+      result.className = 'quiz-result';
+      result.hidden = false;
+      if (chosen === -1) {
+        result.classList.add('hint');
+        result.textContent = 'Выберите вариант и нажмите «Проверить».';
+        return;
+      }
+      radios.forEach(function (r) { r.disabled = true; });
+      labels[q.correctIndex].classList.add('is-correct');
+      var ok = chosen === q.correctIndex;
+      if (!ok) { labels[chosen].classList.add('is-wrong'); }
+      result.classList.add(ok ? 'correct' : 'wrong');
+      result.textContent = (ok ? 'Верно. ' : 'Неверно. ') + 'Правильный ответ: ' + q.options[q.correctIndex] + (q.explanation ? ' — ' + q.explanation : '');
+      checkBtn.disabled = true;
+      resetBtn.hidden = false;
+    });
+    resetBtn.addEventListener('click', function () {
+      radios.forEach(function (r) { r.checked = false; r.disabled = false; });
+      labels.forEach(function (l) { l.classList.remove('is-correct'); l.classList.remove('is-wrong'); });
+      result.className = 'quiz-result';
+      result.hidden = true;
+      result.textContent = '';
+      checkBtn.disabled = false;
+      resetBtn.hidden = true;
+    });
+  });
+
+  if (slides.length === 0) {
+    nav.hidden = true;
+    var msg = document.createElement('p');
+    msg.className = 'no-slides';
+    msg.textContent = 'Нет слайдов';
+    if (area) { area.appendChild(msg); }
+  } else {
+    show(0);
+  }
+})();
+</script>
+</body>
+</html>

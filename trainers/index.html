@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>Тренажёры · Оценка качества ПО</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="./trainers.css">
+  <script>
+    // Skip-link не должен менять hash-маршрут SPA: переводим фокус на #app.
+    document.addEventListener('click', function (event) {
+      var link = event.target && event.target.closest ? event.target.closest('a.skip-link') : null;
+      if (!link) return;
+      event.preventDefault();
+      var app = document.getElementById('app');
+      if (app) app.focus();
+    });
+  </script>
+</head>
+<body>
+  <a class="skip-link" href="#app">Перейти к содержимому</a>
+
+  <div id="storage-banner" role="status" hidden></div>
+
+  <header class="site-header">
+    <div class="site-header-inner">
+      <a class="brand" href="#/">Тренажёры курса</a>
+      <nav class="site-nav" aria-label="Навигация по тренажёрам">
+        <a href="#/" data-nav="hub">Каталог</a>
+        <a href="#/dossier" data-nav="dossier">Досье</a>
+        <a href="#/teacher" data-nav="teacher">Преподавателю</a>
+        <a href="../">Редактор</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="app" tabindex="-1">
+    <noscript>
+      <p class="page">Для работы тренажёров нужен включённый JavaScript.</p>
+    </noscript>
+  </main>
+
+  <footer class="site-footer">
+    <div class="site-footer-inner">
+      <span>Курс «Оценка качества ПО» · тренажёры работают офлайн</span>
+      <span>Прогресс и досье хранятся в этом браузере</span>
+    </div>
+  </footer>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  <div id="sr-announcer" class="sr-only" aria-live="polite"></div>
+
+  <script src="./dossier-core.js"></script>
+  <script src="./core.js"></script>
+  <script src="./lessons/t01.js"></script>
+  <script src="./lessons/t02.js"></script>
+  <script src="./lessons/t03.js"></script>
+  <script src="./lessons/t04.js"></script>
+  <script src="./lessons/t05.js"></script>
+  <script src="./lessons/t06.js"></script>
+  <script src="./lessons/t07.js"></script>
+  <script src="./lessons/t08.js"></script>
+  <script src="./lessons/t09.js"></script>
+  <script src="./lessons/t10.js"></script>
+  <script src="./lessons/t11.js"></script>
+  <script src="./lessons/t12.js"></script>
+  <script src="./lessons/t13.js"></script>
+  <script src="./lessons/t14.js"></script>
+  <script src="./lessons/t15.js"></script>
+  <script src="./lessons/t16.js"></script>
+</body>
+</html>

@@ -1,0 +1,334 @@
+<!DOCTYPE html>
+<html lang="ru" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Процессы, поток, WIP и метрики DORA</title>
+<style>
+:root {
+  color-scheme: light;
+  --bg: #f2f4f7; --panel: #ffffff; --text: #1c2430; --muted: #5b6675;
+  --border: #d7dce3; --accent: #2f6fed; --accent-contrast: #ffffff; --code-bg: #eef1f5;
+  --ok-bg: #e6f6e9; --ok-border: #2e9e57; --ok-text: #1d6e3b;
+  --err-bg: #fdeaea; --err-border: #cf4b43; --err-text: #a03a34;
+}
+html[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #12161d; --panel: #1a2029; --text: #e8ecf2; --muted: #9aa5b4;
+  --border: #2b333f; --accent: #5c9bff; --accent-contrast: #0d1420; --code-bg: #232a35;
+  --ok-bg: #17301f; --ok-border: #3ba763; --ok-text: #8fd6a4;
+  --err-bg: #341c1c; --err-border: #c25850; --err-text: #eba9a4;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html, body { height: 100%; }
+body {
+  margin: 0; background: var(--bg); color: var(--text);
+  font: 16px/1.6 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  display: flex; flex-direction: column;
+}
+.topbar {
+  display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
+  padding: 10px 16px; background: var(--panel); border-bottom: 1px solid var(--border);
+}
+.topbar .spacer { flex: 1; }
+.topbar .hint { color: var(--muted); font-size: 0.9em; }
+button {
+  font: inherit; padding: 8px 16px; border-radius: 8px;
+  border: 1px solid var(--border); background: var(--panel); color: var(--text); cursor: pointer;
+}
+button:disabled { opacity: 0.45; cursor: default; }
+button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+input[type="radio"] { accent-color: var(--accent); }
+#counter { color: var(--muted); font-variant-numeric: tabular-nums; }
+#slide-area { flex: 1; overflow: auto; padding: 24px; }
+.slide {
+  max-width: 960px; margin: 0 auto; background: var(--panel);
+  border: 1px solid var(--border); border-radius: 12px; padding: 28px 32px; min-height: 60vh;
+}
+.slide:focus { outline: none; }
+.slide h1 { margin: 0 0 16px; font-size: 1.7em; line-height: 1.3; }
+.slide p { margin: 0 0 12px; white-space: pre-wrap; overflow-wrap: break-word; }
+.slide pre {
+  margin: 0 0 12px; padding: 12px 14px; background: var(--code-bg);
+  border: 1px solid var(--border); border-radius: 8px; overflow: auto;
+}
+.slide pre code {
+  font-family: ui-monospace, SFMono-Regular, Consolas, "Courier New", monospace;
+  font-size: 0.95em; white-space: pre;
+}
+.quiz {
+  border: 1px solid var(--border); border-radius: 10px; background: var(--bg);
+  padding: 14px 16px; margin: 0 0 12px;
+}
+.quiz-question { font-weight: 600; margin: 0 0 8px; }
+.quiz-option {
+  display: flex; align-items: flex-start; gap: 8px;
+  padding: 6px 8px; border-radius: 6px; cursor: pointer;
+}
+.quiz-option.is-correct { background: var(--ok-bg); outline: 1px solid var(--ok-border); }
+.quiz-option.is-wrong { background: var(--err-bg); outline: 1px solid var(--err-border); }
+.quiz-actions { display: flex; gap: 8px; margin-top: 10px; }
+.quiz-result { margin: 10px 0 0; padding: 10px 12px; border-radius: 8px; background: var(--code-bg); }
+.quiz-result.hint { color: var(--muted); }
+.quiz-result.correct { background: var(--ok-bg); border: 1px solid var(--ok-border); color: var(--ok-text); }
+.quiz-result.wrong { background: var(--err-bg); border: 1px solid var(--err-border); color: var(--err-text); }
+.no-slides { text-align: center; color: var(--muted); margin-top: 40px; }
+@media (max-width: 640px) {
+  #slide-area { padding: 12px; }
+  .slide { padding: 18px 16px; border-radius: 10px; min-height: 40vh; }
+  .topbar { padding: 8px 10px; gap: 8px; }
+  .topbar .hint { display: none; }
+  button { padding: 7px 12px; }
+}
+</style>
+</head>
+<body>
+<header class="topbar" id="nav">
+  <button type="button" id="btn-prev">Назад</button>
+  <button type="button" id="btn-next">Далее</button>
+  <span id="counter"></span>
+  <span class="spacer"></span>
+  <span class="hint">Стрелки ← → переключают слайды</span>
+</header>
+<main id="slide-area">
+  <section class="slide" tabindex="-1">
+<h1>Процессы, поток, WIP и метрики DORA</h1>
+<p>Почему сильный инженер в плохо настроенной команде выдаёт нестабильный результат? Ответ чаще не в людях, а в системе: как приходят задачи, сколько их одновременно в работе, кто и когда проверяет результат, что команда измеряет и как вознаграждает.</p>
+<p>Сегодня соберём язык для разговора о потоке: WIP, время цикла, закон Литтла, очередь и перегрузка. Затем разберём пять метрик DORA и честно посмотрим, что исследования 2024–2026 годов говорят об ИИ.</p>
+<p>В конце — практика в двух тренажёрах: «Пульт релиза» и «Метрическая ловушка».</p>
+  </section>
+  <section class="slide" tabindex="-1">
+<h1>Сильный инженер в плохой системе</h1>
+<p>Представим Петю: он знает алгоритмы, пишет аккуратный код и хочет делать хорошо. Но задачи падают из чата, приоритеты меняются каждый день, в календаре четыре созвона, а ревью ждёт трёхдневную очередь.</p>
+<p>Вопрос не в том, хороший ли Петя. Вопрос в том, какое поведение поощряет система. Процесс — это операционная система команды: он определяет, как требование превращается в код, как быстро ошибка становится видимой и что происходит после сбоя.</p>
+<p>Плохой процесс делает хороших людей медленнее и заставляет их ошибаться. Хороший — не гарантирует отсутствие дефектов, но снижает цену ошибки и делает качество повторяемым.</p>
+  </section>
+  <section class="slide" tabindex="-1">
+<h1>Перегрузка — не героизм</h1>
+<p>Перегруженная команда выглядит героически, но работает как конвейер дефектов. При высоком WIP — числе задач в работе одновременно — растёт время переключения, каждая задача дольше ждёт, а обратная связь приходит позже.</p>
+<p>Дальше включается петля: под дедлайном срезают тесты, ревью и рефакторинг; технический долг тормозит следующие задачи; сроки едут ещё сильнее. Брукс предупреждал: добавление людей в опаздывающий проект затягивает его сильнее, потому что время уходит на обучение и коммуникацию.</p>
+<p>Про аврал Pencavel (2015) изучил выпуск работниц военных заводов: около 49 часов в неделю — перегиб, максимум около 63 часов, а 70 часов дают примерно столько же, сколько 56. Это физический труд, ошибки там не измерялись, и переносить порог на разработчиков нельзя.</p>
+  </section>
+  <section class="slide" tabindex="-1">
+<h1>Что показали исследования прерываний</h1>
+<p>Глорию Марк часто цитируют: «23 минуты на возврат к задаче». В первичных статьях такой цифры нет — это популярное округление. В полевом наблюдении CHI 2005 (24 информационных работника) среднее время возврата к прерванной рабочей сфере — 25 минут 26 секунд, но стандартное отклонение — 54 минуты 48 секунд.</p>
+<p>Люди в это время работали в среднем ещё в 2,26 рабочих сферах. В лабораторном эксперименте CHI 2008 (48 студентов) прерванные задачи выполнялись быстрее, а значимой разницы в ошибках не было; зато росли стресс, нагрузка и ощущение нехватки времени.</p>
+<p>Вывод: одной цифрой прерывания не измерить.</p>
+    <div class="quiz" data-quiz="0">
+      <p class="quiz-question">CHI 2005: среднее время возврата к прерванной рабочей сфере — 25 мин 26 с. Какой вывод корректен?</p>
+      <label class="quiz-option"><input type="radio" name="quiz-0" value="0"> <span>Это точная цена любого отвлечения</span></label>
+      <label class="quiz-option"><input type="radio" name="quiz-0" value="1"> <span>Разброс огромен: SD 54 мин 48 с; люди возвращаются через другие задачи</span></label>
+      <label class="quiz-option"><input type="radio" name="quiz-0" value="2"> <span>Это лабораторное время полного восстановления концентрации</span></label>
+      <label class="quiz-option"><input type="radio" name="quiz-0" value="3"> <span>Прерванные задачи выполняются с большим числом ошибок</span></label>
+      <div class="quiz-actions">
+        <button type="button" class="quiz-check">Проверить</button>
+        <button type="button" class="quiz-reset" hidden>Сбросить</button>
+      </div>
+      <p class="quiz-result" hidden></p>
+    </div>
+  </section>
+  <section class="slide" tabindex="-1">
+<h1>Поток, время цикла и закон Литтла</h1>
+<p>Для потока нужны три величины. WIP — сколько единиц работы находится в системе одновременно: в разработке, на ревью, в тестировании, в ожидании. Throughput — сколько единиц работы завершается за период. Cycle time — сколько времени единица работы проводит от старта до финиша.</p>
+<p>Закон Литтла связывает средние значения: WIP = throughput × cycle time. Если в работе 12 задач, а команда завершает 4 в неделю, среднее время цикла — 3 недели. Хотите короче — уменьшайте WIP или растите throughput, но не обманывайте себя, что «ещё одна задача в работе» бесплатна.</p>
+<p>Очередь растёт нелинейно: при загрузке, близкой к 100%, время ожидания уходит вверх, даже если производительность исполнителей не меняется. WIP-лимит — это политика «сколько одновременно держим», а не федеральный норматив «2–3».</p>
+  </section>
+  <section class="slide" tabindex="-1">
+<h1>WIP-лимит: компромисс, а не догма</h1>
+<p>Учебная модель: 4 разработчика, ревьюер 300 минут в день, 240 задач на 30 дней, переключение 15%, seed=7; WIP — задачи разработчика, включая ждущие ревью.</p>
+<p>• WIP 1: 2,77 задачи в день, p85 1,2 дня, пропущено дефектов 2.</p>
+<p>• WIP 3: 4,30, p85 3,1, пропущено 9.</p>
+<p>• WIP 5: 4,10, p85 6,1, пропущено 17.</p>
+<p>Максимум пропускной способности — при WIP 3, а не при WIP 1: разработчик с одной задачей ждёт ревью. При ревьюере 150 минут в день throughput упирается в ~2,9 при любом WIP, а очередь растёт. Без ревью скорость выше (5,40 при WIP 2), но пропущенных дефектов 37.</p>
+    <div class="quiz" data-quiz="1">
+      <p class="quiz-question">Почему в модели максимум пропускной способности достигается при WIP 3, а не при WIP 1?</p>
+      <label class="quiz-option"><input type="radio" name="quiz-1" value="0"> <span>При WIP 1 разработчик ждёт ревью, пока его единственная задача в работе</span></label>
+      <label class="quiz-option"><input type="radio" name="quiz-1" value="1"> <span>WIP 1 включает медленное переключение контекста</span></label>
+      <label class="quiz-option"><input type="radio" name="quiz-1" value="2"> <span>Модель ошибочна: WIP 1 всегда быстрее</span></label>
+      <label class="quiz-option"><input type="radio" name="quiz-1" value="3"> <span>При WIP 1 ревьюер работает медленнее</span></label>
+      <div class="quiz-actions">
+        <button type="button" class="quiz-check">Проверить</button>
+        <button type="button" class="quiz-reset" hidden>Сбросить</button>
+      </div>
+      <p class="quiz-result" hidden></p>
+    </div>
+  </section>
+  <section class="slide" tabindex="-1">
+<h1>Переработки, сон и срезанные углы</h1>
+<p>Переработки редко дают обещанный прирост. Краткосрочный аврал может ускорить выпуск, но плата приходит позже: усталость, ошибки, технический долг. В исследовании Pencavel речь о физическом труде, и там выпуск перестаёт расти около 50 часов в неделю.</p>
+<p>Про интеллектуальный труд полезнее помнить не «порог 50 часов», а механизм: хроническая перегрузка и недосып ухудшают внимание, память и скорость реакции. Ошибки растут не по расписанию, а из-за накопленной усталости.</p>
+<p>Под давлением команда срезает первым то, что не даёт немедленного видимого результата: тесты, ревью, рефакторинг. Это не «экономия», а перенос стоимости вперёд — с процентами.</p>
+  </section>
+  <section class="slide" tabindex="-1">
+<h1>Сломанные процессы: от хаоса до театра</h1>
+<p>Одна крайность — процесса нет. Задача приходит одной строкой в чате, каждый достраивает смысл сам, Definition of Done нет, релизы раз в полгода, сборка и деплой вручную. Большие партии копят интеграционные дефекты, а «готово на 90%» обычно означает, что осталось самое дорогое.</p>
+<p>Другая крайность — процессный театр: согласования ради согласований, документы, которые никто не читает, стендапы-отчёты начальнику, ретроспективы без внедрённых решений. Бюрократия тоже скрывает проблемы и замедляет обратную связь.</p>
+<p>Полезный тест для любого правила: какую проблему оно решает и как мы узнаем, что решило? Если ответа нет, правило стоит пересмотреть. Живой процесс — не минимум и не максимум, а набор ограничений, которые делают правильный путь самым лёгким.</p>
+  </section>
+  <section class="slide" tabindex="-1">
+<h1>Антипаттерны: teamicide, герои, бункеры</h1>
+<p>Термин teamicide — из книги Peopleware Тома ДеМарко и Тимоти Листера: это систематические действия, которые разрушают сложившуюся команду. Постоянные реорганизации, перебрасывание людей как ресурсов, роспуск успешной команды «ради распространения культуры» обнуляют накопленные связи и общие стандарты.</p>
+<p>Модель Такмана (forming, storming, norming, performing; позже добавлена adjourning) — описательная эвристика, а не расписание: сроков в месяцах она не задаёт, и команда может возвращаться на предыдущие стадии.</p>
+<p>Культура героев награждает тушение пожаров, а не профилактику. Бункеры знаний запирают критичные знания в одном человеке: bus factor 1 — красный флаг. Все три антипаттерна подпитывают друг друга, и лечить их по отдельности бесполезно.</p>
+    <div class="quiz" data-quiz="2">
+      <p class="quiz-question">Откуда термин teamicide и что он означает?</p>
+      <label class="quiz-option"><input type="radio" name="quiz-2" value="0"> <span>Из Team Geek: способ мотивировать команду</span></label>
+      <label class="quiz-option"><input type="radio" name="quiz-2" value="1"> <span>Из Scrum Guide: правило формирования команд</span></label>
+      <label class="quiz-option"><input type="radio" name="quiz-2" value="2"> <span>Из Peopleware (DeMarco, Lister): действия, разрушающие сложившуюся команду</span></label>
+      <label class="quiz-option"><input type="radio" name="quiz-2" value="3"> <span>Из модели Такмана: стадия шторминга</span></label>
+      <div class="quiz-actions">
+        <button type="button" class="quiz-check">Проверить</button>
+        <button type="button" class="quiz-reset" hidden>Сбросить</button>
+      </div>
+      <p class="quiz-result" hidden></p>
+    </div>
+  </section>
+  <section class="slide" tabindex="-1">
+<h1>Коммуникация, Конвей и психологическая безопасность</h1>
+<p>Закон Конвея (1968): архитектура системы повторяет структуру коммуникаций организации. Это давление, а не приговор: обратный манёвр Конвея — сознательно перестроить команды под желаемую архитектуру. Nagappan и коллеги (2008) показали на Windows Vista, что организационные метрики предсказывали дефектные компоненты и были точнее кодовых.</p>
+<p>Психологическая безопасность — не «доброта», а условие того, что люди сообщают об ошибках и рисках. В Google Project Aristotle (180 команд) она оказалась первой по важности из пяти динамик командной эффективности, но это корреляция с самооценкой эффективности, а не доказательство влияния на качество кода.</p>
+<p>Полезная практика — blameless postmortem: разбираем, что в системе позволило ошибке случиться, а не кто виноват. Безопасность без требовательности превращается в избегание конфликта, поэтому нужны оба условия.</p>
+  </section>
+  <section class="slide" tabindex="-1">
+<h1>Созвоны: считать честно</h1>
+<p>Созвон — это не только час в календаре. Пять человек на час — это пять человеко-часов. Если после каждой встречи каждому нужно время, чтобы вернуться к прерванной работе, потеря шире.</p>
+<p>Формула оценки: человеко-часы = участники × часы × число встреч; потеря фокуса = участники × число встреч × время возврата / 60. Для 5 человек, 10 встреч по часу и времени возврата 10–30 минут получаем 50 человеко-часов и от 8 до 25 часов потерь в неделю.</p>
+<p>Время возврата — параметр оценки, а не измеренный факт: в первичных исследованиях разброс огромен. Поэтому калькулятор показывает диапазон и не притворяется точным измерителем.</p>
+  </section>
+  <section class="slide" tabindex="-1">
+<h1>Метрики и закон Гудхарта</h1>
+<p>Когда мера становится целью, она перестаёт быть хорошей мерой. Это закон Гудхарта (1975); крылатую формулировку «When a measure becomes a target, it ceases to be a good measure» дала Мэрилин Стрэтерн (1997).</p>
+<p>Примеры: строки кода как продуктивность; число найденных багов как KPI тестировщика (выгодно воевать с разработчиками и оформлять мелкие дефекты); закрытые тикеты любой ценой; сравнение команд по velocity.</p>
+<p>Метрики не бесполезны — опасна связка «метрика = оценка людей». Три правила: измеряй систему, а не человека; используй сбалансированный набор с контрметриками; относись к цифре как к поводу для разговора и проверяй определения. DORA прямо предупреждает: превращение метрик в цель — типичная ловушка.</p>
+  </section>
+  <section class="slide" tabindex="-1">
+<h1>Пять метрик DORA</h1>
+<p>С 2023–2024 годов DORA использует пять метрик доставки. Пропускная способность: change lead time (от коммита до успешного деплоя), deployment frequency (деплои в прод за период), failed deployment recovery time (восстановление после неуспешного деплоя; заменила MTTR). Нестабильность: change fail rate (доля деплоев с немедленным откатом или hotfix) и deployment rework rate (доля внеплановых деплоев из-за инцидентов; добавлена в 2024).</p>
+<p>По журналу из 24 деплоев: частота 4,0 в неделю; медиана lead time 25,0 ч; change fail rate 4/24 = 16,7%; медиана восстановления 4,75 ч; rework rate 5/24 = 20,8%. Фиксируйте определения.</p>
+<p>Скорость и стабильность не компромисс: лучшие хороши по всем пяти. Но метрики измеряют доставку, а не качество продукта.</p>
+    <div class="quiz" data-quiz="3">
+      <p class="quiz-question">4 из 24 деплоев потребовали немедленного отката или hotfix. Какой показатель DORA это описывает?</p>
+      <label class="quiz-option"><input type="radio" name="quiz-3" value="0"> <span>Deployment rework rate — 16,7%</span></label>
+      <label class="quiz-option"><input type="radio" name="quiz-3" value="1"> <span>Change lead time — 16,7%</span></label>
+      <label class="quiz-option"><input type="radio" name="quiz-3" value="2"> <span>Failed deployment recovery time — 16,7%</span></label>
+      <label class="quiz-option"><input type="radio" name="quiz-3" value="3"> <span>Change fail rate — 4/24 = 16,7%</span></label>
+      <div class="quiz-actions">
+        <button type="button" class="quiz-check">Проверить</button>
+        <button type="button" class="quiz-reset" hidden>Сбросить</button>
+      </div>
+      <p class="quiz-result" hidden></p>
+    </div>
+  </section>
+  <section class="slide" tabindex="-1">
+<h1>DORA и ИИ: что меняется в 2024–2026</h1>
+<p>Отчёты DORA последних лет — про ИИ. В 2024 году рост принятия ИИ на 25% был связан с оценкой снижения пропускной способности доставки на 1,5% и стабильности на 7,2%: индивидуальная продуктивность росла, а поток и надёжность — нет.</p>
+<p>В 2025 году (около 5 000 респондентов; 90% используют ИИ; более 80% отмечают рост продуктивности) связь с пропускной способностью стала положительной, а со стабильностью осталась отрицательной. DORA называет ИИ усилителем: он усиливает и сильные, и слабые практики команды.</p>
+<p>Годового отчёта DORA за 2026 год на 31.12.2026 нет. Есть ROI-отчёт от 22.04.2026 с J-образной кривой (сначала продуктивность может проседать, отдача — от перераспределения ёмкости и сокращения переделок) и модель ИИ-компетенций DORA. Не превращайте один год в вечный закон.</p>
+  </section>
+  <section class="slide" tabindex="-1">
+<h1>METR: почему «−19%» — не приговор</h1>
+<p>В июле 2025 года METR опубликовал RCT: 16 опытных open-source разработчиков решали 246 задач в своих репозиториях. С ИИ-инструментами задачи заняли на 19% больше времени (доверительный интервал +2%…+39%), хотя участники ощущали, что стали быстрее.</p>
+<p>24 февраля 2026 года METR обновил результаты: у прежних участников ускорение −18% (интервал −38%…+9%), у новых −4% (−15%…+9%). Интервалы широкие и включают ноль, а эффекты отбора сильные: люди отказываются работать без ИИ и не берут задачи, которые не хотят делать без него. METR сам называет свидетельства очень слабыми и меняет дизайн эксперимента.</p>
+<p>Урок для инженера: смотри на дизайн, интервал и смещения, а не на одну цифру в заголовке.</p>
+  </section>
+  <section class="slide" tabindex="-1">
+<h1>Практика и тренажёры</h1>
+<p>Сейчас — 12 минут в тренажёре «Пульт релиза: WIP, очередь и пять метрик DORA»: /trainers/index.html#/trainer/t03-release-console. Считаем пять метрик по журналу 24 релизов, запускаем WIP 1, 3 и 5, проверяем узкое место в ревью и пишем мемо: какой лимит выбрать, какой метрикой защитить решение и чего оно не доказывает.</p>
+<p>Короткий режим на 6 минут — «Метрическая ловушка: отчёт, который врёт красиво»: /trainers/index.html#/trainer/t03-metric-trap. Дашборд зелёный, а истинный change fail rate вырос с 11,1% до 23,8%.</p>
+<p>Запись в досье: решение о WIP-лимите с двумя метриками, контрметрикой и ограничением вывода. Дома: пять метрик DORA по журналу своего проекта и разбор одной статьи Mark et al. (2005 или 2008).</p>
+<p></p>
+  </section>
+</main>
+<script type="application/json" id="quiz-data">[{"correctIndex":1,"options":["Это точная цена любого отвлечения","Разброс огромен: SD 54 мин 48 с; люди возвращаются через другие задачи","Это лабораторное время полного восстановления концентрации","Прерванные задачи выполняются с большим числом ошибок"],"explanation":"CHI 2005 — полевое наблюдение; в CHI 2008 ошибок не стало больше, но выросли стресс и нагрузка."},{"correctIndex":0,"options":["При WIP 1 разработчик ждёт ревью, пока его единственная задача в работе","WIP 1 включает медленное переключение контекста","Модель ошибочна: WIP 1 всегда быстрее","При WIP 1 ревьюер работает медленнее"],"explanation":"WIP 1 даёт минимальное время цикла, но простаивает в ожидании ревью."},{"correctIndex":2,"options":["Из Team Geek: способ мотивировать команду","Из Scrum Guide: правило формирования команд","Из Peopleware (DeMarco, Lister): действия, разрушающие сложившуюся команду","Из модели Такмана: стадия шторминга"],"explanation":"Teamicide и Teamicide Revisited — главы Peopleware; Team Geek не источник термина."},{"correctIndex":3,"options":["Deployment rework rate — 16,7%","Change lead time — 16,7%","Failed deployment recovery time — 16,7%","Change fail rate — 4/24 = 16,7%"],"explanation":"Rework rate считает внеплановые деплои (здесь 5/24 = 20,8%); FDRT — время восстановления."}]</script>
+<script>
+(function () {
+  'use strict';
+  var slides = Array.prototype.slice.call(document.querySelectorAll('.slide'));
+  var area = document.getElementById('slide-area');
+  var counter = document.getElementById('counter');
+  var prevBtn = document.getElementById('btn-prev');
+  var nextBtn = document.getElementById('btn-next');
+  var nav = document.getElementById('nav');
+  var current = 0;
+
+  function show(i) {
+    if (slides.length === 0) { return; }
+    current = Math.max(0, Math.min(slides.length - 1, i));
+    slides.forEach(function (s, idx) { s.hidden = idx !== current; });
+    counter.textContent = (current + 1) + ' / ' + slides.length;
+    prevBtn.disabled = current === 0;
+    nextBtn.disabled = current === slides.length - 1;
+    if (area) { area.scrollTop = 0; }
+  }
+
+  prevBtn.addEventListener('click', function () { show(current - 1); slides[current].focus({ preventScroll: true }); });
+  nextBtn.addEventListener('click', function () { show(current + 1); slides[current].focus({ preventScroll: true }); });
+
+  // Стрелки переключают слайды, но не перехватывают ввод в полях, кнопках и квизах.
+  document.addEventListener('keydown', function (e) {
+    if (e.altKey || e.ctrlKey || e.metaKey) { return; }
+    if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') { return; }
+    var t = e.target;
+    if (t && typeof t.closest === 'function' && t.closest('input, textarea, select, button, .quiz')) { return; }
+    e.preventDefault();
+    show(e.key === 'ArrowLeft' ? current - 1 : current + 1);
+  });
+
+  var quizDataEl = document.getElementById('quiz-data');
+  var quizzes = [];
+  if (quizDataEl) {
+    try { quizzes = JSON.parse(quizDataEl.textContent) || []; } catch (err) { quizzes = []; }
+  }
+  quizzes.forEach(function (q, qi) {
+    var root = document.querySelector('[data-quiz="' + qi + '"]');
+    if (!root) { return; }
+    var radios = Array.prototype.slice.call(root.querySelectorAll('input[type="radio"]'));
+    var labels = Array.prototype.slice.call(root.querySelectorAll('.quiz-option'));
+    var checkBtn = root.querySelector('.quiz-check');
+    var resetBtn = root.querySelector('.quiz-reset');
+    var result = root.querySelector('.quiz-result');
+    if (!checkBtn || !resetBtn || !result || radios.length === 0) { return; }
+    checkBtn.addEventListener('click', function () {
+      var chosen = -1;
+      for (var i = 0; i < radios.length; i += 1) { if (radios[i].checked) { chosen = i; break; } }
+      result.className = 'quiz-result';
+      result.hidden = false;
+      if (chosen === -1) {
+        result.classList.add('hint');
+        result.textContent = 'Выберите вариант и нажмите «Проверить».';
+        return;
+      }
+      radios.forEach(function (r) { r.disabled = true; });
+      labels[q.correctIndex].classList.add('is-correct');
+      var ok = chosen === q.correctIndex;
+      if (!ok) { labels[chosen].classList.add('is-wrong'); }
+      result.classList.add(ok ? 'correct' : 'wrong');
+      result.textContent = (ok ? 'Верно. ' : 'Неверно. ') + 'Правильный ответ: ' + q.options[q.correctIndex] + (q.explanation ? ' — ' + q.explanation : '');
+      checkBtn.disabled = true;
+      resetBtn.hidden = false;
+    });
+    resetBtn.addEventListener('click', function () {
+      radios.forEach(function (r) { r.checked = false; r.disabled = false; });
+      labels.forEach(function (l) { l.classList.remove('is-correct'); l.classList.remove('is-wrong'); });
+      result.className = 'quiz-result';
+      result.hidden = true;
+      result.textContent = '';
+      checkBtn.disabled = false;
+      resetBtn.hidden = true;
+    });
+  });
+
+  if (slides.length === 0) {
+    nav.hidden = true;
+    var msg = document.createElement('p');
+    msg.className = 'no-slides';
+    msg.textContent = 'Нет слайдов';
+    if (area) { area.appendChild(msg); }
+  } else {
+    show(0);
+  }
+})();
+</script>
+</body>
+</html>

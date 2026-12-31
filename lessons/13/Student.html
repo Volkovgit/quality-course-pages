@@ -1,0 +1,314 @@
+<!DOCTYPE html>
+<html lang="ru" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Доступность и пользовательское качество</title>
+<style>
+:root {
+  color-scheme: light;
+  --bg: #f2f4f7; --panel: #ffffff; --text: #1c2430; --muted: #5b6675;
+  --border: #d7dce3; --accent: #2f6fed; --accent-contrast: #ffffff; --code-bg: #eef1f5;
+  --ok-bg: #e6f6e9; --ok-border: #2e9e57; --ok-text: #1d6e3b;
+  --err-bg: #fdeaea; --err-border: #cf4b43; --err-text: #a03a34;
+}
+html[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #12161d; --panel: #1a2029; --text: #e8ecf2; --muted: #9aa5b4;
+  --border: #2b333f; --accent: #5c9bff; --accent-contrast: #0d1420; --code-bg: #232a35;
+  --ok-bg: #17301f; --ok-border: #3ba763; --ok-text: #8fd6a4;
+  --err-bg: #341c1c; --err-border: #c25850; --err-text: #eba9a4;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html, body { height: 100%; }
+body {
+  margin: 0; background: var(--bg); color: var(--text);
+  font: 16px/1.6 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  display: flex; flex-direction: column;
+}
+.topbar {
+  display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
+  padding: 10px 16px; background: var(--panel); border-bottom: 1px solid var(--border);
+}
+.topbar .spacer { flex: 1; }
+.topbar .hint { color: var(--muted); font-size: 0.9em; }
+button {
+  font: inherit; padding: 8px 16px; border-radius: 8px;
+  border: 1px solid var(--border); background: var(--panel); color: var(--text); cursor: pointer;
+}
+button:disabled { opacity: 0.45; cursor: default; }
+button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+input[type="radio"] { accent-color: var(--accent); }
+#counter { color: var(--muted); font-variant-numeric: tabular-nums; }
+#slide-area { flex: 1; overflow: auto; padding: 24px; }
+.slide {
+  max-width: 960px; margin: 0 auto; background: var(--panel);
+  border: 1px solid var(--border); border-radius: 12px; padding: 28px 32px; min-height: 60vh;
+}
+.slide:focus { outline: none; }
+.slide h1 { margin: 0 0 16px; font-size: 1.7em; line-height: 1.3; }
+.slide p { margin: 0 0 12px; white-space: pre-wrap; overflow-wrap: break-word; }
+.slide pre {
+  margin: 0 0 12px; padding: 12px 14px; background: var(--code-bg);
+  border: 1px solid var(--border); border-radius: 8px; overflow: auto;
+}
+.slide pre code {
+  font-family: ui-monospace, SFMono-Regular, Consolas, "Courier New", monospace;
+  font-size: 0.95em; white-space: pre;
+}
+.quiz {
+  border: 1px solid var(--border); border-radius: 10px; background: var(--bg);
+  padding: 14px 16px; margin: 0 0 12px;
+}
+.quiz-question { font-weight: 600; margin: 0 0 8px; }
+.quiz-option {
+  display: flex; align-items: flex-start; gap: 8px;
+  padding: 6px 8px; border-radius: 6px; cursor: pointer;
+}
+.quiz-option.is-correct { background: var(--ok-bg); outline: 1px solid var(--ok-border); }
+.quiz-option.is-wrong { background: var(--err-bg); outline: 1px solid var(--err-border); }
+.quiz-actions { display: flex; gap: 8px; margin-top: 10px; }
+.quiz-result { margin: 10px 0 0; padding: 10px 12px; border-radius: 8px; background: var(--code-bg); }
+.quiz-result.hint { color: var(--muted); }
+.quiz-result.correct { background: var(--ok-bg); border: 1px solid var(--ok-border); color: var(--ok-text); }
+.quiz-result.wrong { background: var(--err-bg); border: 1px solid var(--err-border); color: var(--err-text); }
+.no-slides { text-align: center; color: var(--muted); margin-top: 40px; }
+@media (max-width: 640px) {
+  #slide-area { padding: 12px; }
+  .slide { padding: 18px 16px; border-radius: 10px; min-height: 40vh; }
+  .topbar { padding: 8px 10px; gap: 8px; }
+  .topbar .hint { display: none; }
+  button { padding: 7px 12px; }
+}
+</style>
+</head>
+<body>
+<header class="topbar" id="nav">
+  <button type="button" id="btn-prev">Назад</button>
+  <button type="button" id="btn-next">Далее</button>
+  <span id="counter"></span>
+  <span class="spacer"></span>
+  <span class="hint">Стрелки ← → переключают слайды</span>
+</header>
+<main id="slide-area">
+  <section class="slide" tabindex="-1">
+<h1>Доступность и пользовательское качество</h1>
+<p>Занятие 13. Мы привыкли спрашивать, ответил ли сервер за миллисекунды и прошли ли тесты. Но пользователь может не дойти до результата: кнопка недостижима с клавиатуры, фокус не виден, текст не читается, поле перекрыто баннером.</p>
+<p>С 28 июня 2025 года в Евросоюзе применяется European Accessibility Act. Доступность стала не пожеланием, а условием выхода на рынок для многих цифровых сервисов.</p>
+<p>Цель занятия: провести аудит реального интерфейса по WCAG 2.2 AA, найти нарушения, предложить исправление и перепроверить. Плюс измерить скорость интерфейса через Core Web Vitals и честно назвать границу вывода.</p>
+  </section>
+  <section class="slide" tabindex="-1">
+<h1>Закон, стандарт и инженерная планка</h1>
+<p>European Accessibility Act, Директива (ЕС) 2019/882, применяется с 28.06.2025: товары и услуги на рынке ЕС после этой даты. Среди услуг — электронная коммерция, электронные книги, потребительские банковские услуги, электронная связь, доступ к аудиовизуальным медиа, элементы пассажирских перевозок. Микропредприятия, оказывающие услуги, освобождены. Это не юридическая консультация.</p>
+<p>Европейский стандарт EN 301 549 v4.1.1 опубликован 02.09.2026 и опирается на WCAG 2.2 A и AA. Но юридическая ссылка в Official Journal пока ведёт на v3.2.1 (2021) с WCAG 2.1 AA. Для инженерии берём более строгую планку WCAG 2.2 AA, а юридический статус стандарта уточняем отдельно.</p>
+  </section>
+  <section class="slide" tabindex="-1">
+<h1>WCAG 2.2, ISO и WCAG 3.0</h1>
+<p>WCAG 2.2 — рекомендация W3C от 05.10.2023; обновлённая редакция опубликована 12.12.2024. Её редакция в ISO — ISO/IEC 40500:2025, текст октября 2023 года. Обновление WCAG 2.2 от декабря 2024 ожидается как ISO/IEC 40500:2026, но на 31.12.2026 публикация не подтверждена.</p>
+<p>WCAG 3.0 — рабочий черновик, версия от 10.09.2026. Для оценки соответствия он не используется: это проект, а не стандарт.</p>
+<p>Уровни WCAG: A — базовый, AA — обычная цель для продуктов и закупок, AAA — усиленный. Мы проверяем уровень AA и помним, что 44×44 пикселя — это уже AAA, а не AA.</p>
+  </section>
+  <section class="slide" tabindex="-1">
+<h1>Клавиатура и фокус</h1>
+<p>Человек без мыши должен пройти путь целиком. Критерий 2.1.1 Keyboard (A): все функции доступны с клавиатуры. Критерий 2.1.2 No Keyboard Trap (A): фокус не запирается в компоненте — из виджета, диалога и встроенного блока можно выйти.</p>
+<p>Критерий 2.4.3 Focus Order (A): порядок фокуса сохраняет смысл и следует визуальному порядку. Критерий 2.4.7 Focus Visible (AA): у элемента в фокусе есть видимый индикатор; это не новый критерий, он был и в WCAG 2.1.</p>
+<p>Критерий 2.4.11 Focus Not Obscured (Minimum) (AA, новый в 2.2): липкая шапка, баннер или тост не должны полностью закрывать элемент в фокусе.</p>
+  </section>
+  <section class="slide" tabindex="-1">
+<h1>Размер цели, перетаскивание и шорткаты</h1>
+<p>Критерий 2.5.8 Target Size (Minimum) (AA, новый в 2.2): цель указателя — не меньше 24×24 CSS-пикселей. Исключения: расстояние между целями, цели внутри предложения, цели, заданные браузером. Не путайте: 44×44 — это критерий 2.5.5 Enhanced уровня AAA.</p>
+<p>Критерий 2.5.7 Dragging Movements (AA): если действие выполняется перетаскиванием, нужна альтернатива без перетаскивания — кнопки «выше» и «ниже» или ввод.</p>
+<p>Критерий 2.1.4 Character Key Shortcuts (A): однобуквенный шорткат допустим, только если его можно отключить, переназначить или он работает лишь при фокусе на соответствующем компоненте.</p>
+  </section>
+  <section class="slide" tabindex="-1">
+<h1>Структура, контраст, формы и движение</h1>
+<p>Критерий 1.3.1 Info and Relationships (A): заголовки, поля, таблицы и связи размечены программно, а не только цветом и положением. Критерий 4.1.2 Name, Role, Value (A): у элементов управления есть имя, роль и состояние для вспомогательных технологий.</p>
+<p>Критерий 1.4.3 Contrast Minimum (AA): текст — не ниже 4,5 к 1 к фону, крупный — не ниже 3 к 1. Критерий 2.2.2 Pause, Stop, Hide (A): анимацию и автообновление можно остановить.</p>
+<p>Критерий 3.3.7 Redundant Entry (A): не заставляйте вводить одни и те же данные заново. Критерий 3.3.8 Accessible Authentication (Minimum) (AA): вход не должен требовать распознавания, памяти или решения головоломки без альтернативы.</p>
+  </section>
+  <section class="slide" tabindex="-1">
+<h1>Живой пример: клавиша O в старом Student.html</h1>
+<p>Откройте старую презентацию курса и нажмите клавишу O, не находясь в поле ввода. Открывается обзор слайдов; в русской раскладке то же делает клавиша щ. Клавиша срабатывает на заголовке, кнопке, ссылке — где угодно. Так было устроено и в Student.html занятия 14, и в объединённой презентации 15–16.</p>
+<p>Это нарушение критерия 2.1.4: однобуквенный шорткат нельзя отключить, переназначить или ограничить фокусом. Само наличие обзора — не проблема; проблема в том, что он перехватывает буквы у любого пользователя, включая того, кто печатает с экранной клавиатуры.</p>
+<p>В новой платформе таких глобальных буквенных шорткатов нет; навигация и тренажёры проверяются клавиатурой и не перехватывают ввод.</p>
+  </section>
+  <section class="slide" tabindex="-1">
+<h1>Проверка понимания: клавиатура и цели</h1>
+<p>Проверьте себя до практики. Выберите ответ и нажмите «Проверить»: правильный вариант и пояснение появятся только после проверки.</p>
+    <div class="quiz" data-quiz="0">
+      <p class="quiz-question">Кнопка «Опубликовать» открывается мышью, но её нельзя достичь клавишей Tab. Какой критерий нарушен в первую очередь?</p>
+      <label class="quiz-option"><input type="radio" name="quiz-0" value="0"> <span>2.4.7 Focus Visible (AA)</span></label>
+      <label class="quiz-option"><input type="radio" name="quiz-0" value="1"> <span>2.1.4 Character Key Shortcuts (A)</span></label>
+      <label class="quiz-option"><input type="radio" name="quiz-0" value="2"> <span>2.5.8 Target Size (Minimum) (AA)</span></label>
+      <label class="quiz-option"><input type="radio" name="quiz-0" value="3"> <span>2.1.1 Keyboard (A)</span></label>
+      <div class="quiz-actions">
+        <button type="button" class="quiz-check">Проверить</button>
+        <button type="button" class="quiz-reset" hidden>Сбросить</button>
+      </div>
+      <p class="quiz-result" hidden></p>
+    </div>
+    <div class="quiz" data-quiz="1">
+      <p class="quiz-question">Какой минимальный размер цели указателя требует WCAG 2.2 уровень AA?</p>
+      <label class="quiz-option"><input type="radio" name="quiz-1" value="0"> <span>24×24 CSS-пикселя</span></label>
+      <label class="quiz-option"><input type="radio" name="quiz-1" value="1"> <span>44×44 CSS-пикселя</span></label>
+      <label class="quiz-option"><input type="radio" name="quiz-1" value="2"> <span>32×32 CSS-пикселя</span></label>
+      <label class="quiz-option"><input type="radio" name="quiz-1" value="3"> <span>20×20 CSS-пикселей</span></label>
+      <div class="quiz-actions">
+        <button type="button" class="quiz-check">Проверить</button>
+        <button type="button" class="quiz-reset" hidden>Сбросить</button>
+      </div>
+      <p class="quiz-result" hidden></p>
+    </div>
+  </section>
+  <section class="slide" tabindex="-1">
+<h1>Скорость интерфейса: Core Web Vitals</h1>
+<p>Серверный p95 в 0,94 секунды не означает, что пользователь быстро увидел результат. Core Web Vitals измеряют воспринимаемую скорость в браузере: LCP — загрузка основного содержимого, не более 2,5 секунды; INP — отзывчивость на действия, не более 200 миллисекунд; CLS — визуальная стабильность, не более 0,1.</p>
+<p>Оценка идёт по 75-му перцентилю загрузок отдельно для мобильных и десктопа: три четверти посещений должны укладываться в порог. INP заменил FID как стабильную метрику в 2024 году.</p>
+<p>Лабораторные замеры показывают потенциал, полевые данные (RUM, CrUX) — что реально получили пользователи. Это разные вопросы, и путать их нельзя.</p>
+  </section>
+  <section class="slide" tabindex="-1">
+<h1>Как проверять: ручная проба и автоматизация</h1>
+<p>Ручная проверка — основа. Пройдите сценарий только клавиатурой: Tab, Shift+Tab, Enter, Space, Escape. Смотрите, виден ли фокус, не перекрыт ли он, не заперт ли в компоненте, в каком порядке идёт. Проверьте контраст, масштаб 200 процентов и мобильную ширину 390×844.</p>
+<p>Автоматизация помогает, но не заменяет пробу. Playwright в tests/visual/ уже проверяет видимый фокус и отсутствие горизонтального переполнения на 390×844. В новой платформе тренажёров навигация и задания проходятся клавиатурой, есть prefers-reduced-motion, видимый фокус и aria-live.</p>
+<p>axe и подобные сканеры находят часть нарушений по разметке и контрасту. Они не доказывают, что сценарий выполним, порядок фокуса логичен, а текст понятен. Сканирование без ручной пробы — это не аудит.</p>
+  </section>
+  <section class="slide" tabindex="-1">
+<h1>Граница вывода и запись в досье</h1>
+<p>Клавиатурная проба не равна полному соответствию WCAG 2.2 AA. После неё честно перечислите, что не проверяли: скринридеры и альтернативные тексты, контраст по порогам, масштабирование 200 процентов, мобильные жесты, голосовое управление, понятность формулировок.</p>
+<p>Формула записи та же, что на всём курсе: требование или риск, метод проверки, результат и условия, ограничение вывода, решение. Например: риск — автор без мыши не может опубликовать конспект; метод — клавиатурная проба и проверка фокуса; результат — кнопка недостижима, фокус не виден; ограничение — проверена только клавиатурная часть; решение — исправить и перепроверить.</p>
+<p>Запись сохраняется в досье качества с типом accessibility; в тренажёре она экспортируется в JSON и Markdown.</p>
+  </section>
+  <section class="slide" tabindex="-1">
+<h1>Проверка понимания: скорость и рамка</h1>
+<p>Ещё два вопроса — про метрики и про закон. Ответы появятся после нажатия «Проверить».</p>
+    <div class="quiz" data-quiz="2">
+      <p class="quiz-question">Когда вывод о хороших Core Web Vitals корректен?</p>
+      <label class="quiz-option"><input type="radio" name="quiz-2" value="0"> <span>Среднее по всем загрузкам ниже порога</span></label>
+      <label class="quiz-option"><input type="radio" name="quiz-2" value="1"> <span>Лабораторный замер на быстром ноутбуке</span></label>
+      <label class="quiz-option"><input type="radio" name="quiz-2" value="2"> <span>75-й перцентиль загрузок отдельно для мобильных и десктопа в порогах</span></label>
+      <label class="quiz-option"><input type="radio" name="quiz-2" value="3"> <span>Серверный p95 ниже 200 миллисекунд</span></label>
+      <div class="quiz-actions">
+        <button type="button" class="quiz-check">Проверить</button>
+        <button type="button" class="quiz-reset" hidden>Сбросить</button>
+      </div>
+      <p class="quiz-result" hidden></p>
+    </div>
+    <div class="quiz" data-quiz="3">
+      <p class="quiz-question">Что верно о EN 301 549 на 31.12.2026?</p>
+      <label class="quiz-option"><input type="radio" name="quiz-3" value="0"> <span>v4.1.1 уже заменил v3.2.1 в Official Journal</span></label>
+      <label class="quiz-option"><input type="radio" name="quiz-3" value="1"> <span>v4.1.1 опубликован 02.09.2026 и опирается на WCAG 2.2, но юридическая ссылка в Official Journal пока на v3.2.1 (WCAG 2.1)</span></label>
+      <label class="quiz-option"><input type="radio" name="quiz-3" value="2"> <span>v4.1.1 опирается на WCAG 2.1</span></label>
+      <label class="quiz-option"><input type="radio" name="quiz-3" value="3"> <span>EN 301 549 не связан с EAA</span></label>
+      <div class="quiz-actions">
+        <button type="button" class="quiz-check">Проверить</button>
+        <button type="button" class="quiz-reset" hidden>Сбросить</button>
+      </div>
+      <p class="quiz-result" hidden></p>
+    </div>
+  </section>
+  <section class="slide" tabindex="-1">
+<h1>Практика: аудит и исправление за 12 минут</h1>
+<p>Работайте в парах. Возьмите реальную презентацию курса (старый Student.html или эту страницу) либо мини-интерфейс из тренажёра. Задача: найти 3–5 нарушений по WCAG 2.2 AA, предложить конкретное исправление и перепроверить.</p>
+<p>План: 3 минуты — клавиатурная проба (Tab, Shift+Tab, Enter, Space, Escape) и путь фокуса; 3 минуты — фокус, контраст, размер целей 24×24; 2 минуты — масштаб 200 процентов и ширина 390×844; 2 минуты — исправить одну находку в копии или описать точную правку; 2 минуты — повторная проверка и запись в досье.</p>
+<p>Критерии: нарушение привязано к коду критерия и уровню; есть свидетельство (шаг, элемент, замер); исправление проверяемо; ограничение вывода названо. Запишите, что исправлено, что осталось и что не проверялось.</p>
+  </section>
+  <section class="slide" tabindex="-1">
+<h1>Практика и тренажёры</h1>
+<p>Основная практика сегодня — два тренажёра. «Клавиатурная проба: редактор „Конспекта“» (t13-keyboard-probe, 13 минут, флагман): безопасный мини-интерфейс без настоящей клавиатурной ловушки, с кнопкой «Сброс фокуса» и выходом по Esc. Вы найдёте 4 дефекта в базовом уровне или 7 в усложнённом, сопоставите каждый с критерием и уровнем, ответите, что проба не проверила, и выгрузите запись в досье.</p>
+<p>Короткий режим — «WCAG-триаж: 24×24, фокус и Core Web Vitals» (t13-wcag-triage, 6 минут): для 60-минутной версии, для пропустивших и как быстрый повтор перед экзаменом.</p>
+<p>Ссылки: /trainers/index.html#/trainer/t13-keyboard-probe и /trainers/index.html#/trainer/t13-wcag-triage. Дома: пройти второй тренажёр, дополнить аудит реальной презентации до пяти находок и внести запись в досье.</p>
+  </section>
+</main>
+<script type="application/json" id="quiz-data">[{"correctIndex":3,"options":["2.4.7 Focus Visible (AA)","2.1.4 Character Key Shortcuts (A)","2.5.8 Target Size (Minimum) (AA)","2.1.1 Keyboard (A)"],"explanation":"Все функции должны быть доступны с клавиатуры — это 2.1.1 уровня A. 2.4.7 отвечает за видимый фокус, 2.1.4 — за шорткаты, 2.5.8 — за размер цели."},{"correctIndex":0,"options":["24×24 CSS-пикселя","44×44 CSS-пикселя","32×32 CSS-пикселя","20×20 CSS-пикселей"],"explanation":"Критерий 2.5.8 уровня AA — 24×24 CSS-пикселя с исключениями. 44×44 — это 2.5.5 Enhanced уровня AAA; 20×20 — размер из учебного дефекта."},{"correctIndex":2,"options":["Среднее по всем загрузкам ниже порога","Лабораторный замер на быстром ноутбуке","75-й перцентиль загрузок отдельно для мобильных и десктопа в порогах","Серверный p95 ниже 200 миллисекунд"],"explanation":"Оценка идёт по 75-му перцентилю отдельно для мобильных и десктопа; среднее скрывает хвост, лабораторный замер не заменяет полевые данные."},{"correctIndex":1,"options":["v4.1.1 уже заменил v3.2.1 в Official Journal","v4.1.1 опубликован 02.09.2026 и опирается на WCAG 2.2, но юридическая ссылка в Official Journal пока на v3.2.1 (WCAG 2.1)","v4.1.1 опирается на WCAG 2.1","EN 301 549 не связан с EAA"],"explanation":"Стандарт и юридическая ссылка — разные вещи: v4.1.1 опубликован, но в Official Journal пока действует v3.2.1."}]</script>
+<script>
+(function () {
+  'use strict';
+  var slides = Array.prototype.slice.call(document.querySelectorAll('.slide'));
+  var area = document.getElementById('slide-area');
+  var counter = document.getElementById('counter');
+  var prevBtn = document.getElementById('btn-prev');
+  var nextBtn = document.getElementById('btn-next');
+  var nav = document.getElementById('nav');
+  var current = 0;
+
+  function show(i) {
+    if (slides.length === 0) { return; }
+    current = Math.max(0, Math.min(slides.length - 1, i));
+    slides.forEach(function (s, idx) { s.hidden = idx !== current; });
+    counter.textContent = (current + 1) + ' / ' + slides.length;
+    prevBtn.disabled = current === 0;
+    nextBtn.disabled = current === slides.length - 1;
+    if (area) { area.scrollTop = 0; }
+  }
+
+  prevBtn.addEventListener('click', function () { show(current - 1); slides[current].focus({ preventScroll: true }); });
+  nextBtn.addEventListener('click', function () { show(current + 1); slides[current].focus({ preventScroll: true }); });
+
+  // Стрелки переключают слайды, но не перехватывают ввод в полях, кнопках и квизах.
+  document.addEventListener('keydown', function (e) {
+    if (e.altKey || e.ctrlKey || e.metaKey) { return; }
+    if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') { return; }
+    var t = e.target;
+    if (t && typeof t.closest === 'function' && t.closest('input, textarea, select, button, .quiz')) { return; }
+    e.preventDefault();
+    show(e.key === 'ArrowLeft' ? current - 1 : current + 1);
+  });
+
+  var quizDataEl = document.getElementById('quiz-data');
+  var quizzes = [];
+  if (quizDataEl) {
+    try { quizzes = JSON.parse(quizDataEl.textContent) || []; } catch (err) { quizzes = []; }
+  }
+  quizzes.forEach(function (q, qi) {
+    var root = document.querySelector('[data-quiz="' + qi + '"]');
+    if (!root) { return; }
+    var radios = Array.prototype.slice.call(root.querySelectorAll('input[type="radio"]'));
+    var labels = Array.prototype.slice.call(root.querySelectorAll('.quiz-option'));
+    var checkBtn = root.querySelector('.quiz-check');
+    var resetBtn = root.querySelector('.quiz-reset');
+    var result = root.querySelector('.quiz-result');
+    if (!checkBtn || !resetBtn || !result || radios.length === 0) { return; }
+    checkBtn.addEventListener('click', function () {
+      var chosen = -1;
+      for (var i = 0; i < radios.length; i += 1) { if (radios[i].checked) { chosen = i; break; } }
+      result.className = 'quiz-result';
+      result.hidden = false;
+      if (chosen === -1) {
+        result.classList.add('hint');
+        result.textContent = 'Выберите вариант и нажмите «Проверить».';
+        return;
+      }
+      radios.forEach(function (r) { r.disabled = true; });
+      labels[q.correctIndex].classList.add('is-correct');
+      var ok = chosen === q.correctIndex;
+      if (!ok) { labels[chosen].classList.add('is-wrong'); }
+      result.classList.add(ok ? 'correct' : 'wrong');
+      result.textContent = (ok ? 'Верно. ' : 'Неверно. ') + 'Правильный ответ: ' + q.options[q.correctIndex] + (q.explanation ? ' — ' + q.explanation : '');
+      checkBtn.disabled = true;
+      resetBtn.hidden = false;
+    });
+    resetBtn.addEventListener('click', function () {
+      radios.forEach(function (r) { r.checked = false; r.disabled = false; });
+      labels.forEach(function (l) { l.classList.remove('is-correct'); l.classList.remove('is-wrong'); });
+      result.className = 'quiz-result';
+      result.hidden = true;
+      result.textContent = '';
+      checkBtn.disabled = false;
+      resetBtn.hidden = true;
+    });
+  });
+
+  if (slides.length === 0) {
+    nav.hidden = true;
+    var msg = document.createElement('p');
+    msg.className = 'no-slides';
+    msg.textContent = 'Нет слайдов';
+    if (area) { area.appendChild(msg); }
+  } else {
+    show(0);
+  }
+})();
+</script>
+</body>
+</html>

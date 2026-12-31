@@ -1,0 +1,348 @@
+<!DOCTYPE html>
+<html lang="ru" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Качество ПО и ISO/IEC 25010:2023</title>
+<style>
+:root {
+  color-scheme: light;
+  --bg: #f2f4f7; --panel: #ffffff; --text: #1c2430; --muted: #5b6675;
+  --border: #d7dce3; --accent: #2f6fed; --accent-contrast: #ffffff; --code-bg: #eef1f5;
+  --ok-bg: #e6f6e9; --ok-border: #2e9e57; --ok-text: #1d6e3b;
+  --err-bg: #fdeaea; --err-border: #cf4b43; --err-text: #a03a34;
+}
+html[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #12161d; --panel: #1a2029; --text: #e8ecf2; --muted: #9aa5b4;
+  --border: #2b333f; --accent: #5c9bff; --accent-contrast: #0d1420; --code-bg: #232a35;
+  --ok-bg: #17301f; --ok-border: #3ba763; --ok-text: #8fd6a4;
+  --err-bg: #341c1c; --err-border: #c25850; --err-text: #eba9a4;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html, body { height: 100%; }
+body {
+  margin: 0; background: var(--bg); color: var(--text);
+  font: 16px/1.6 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  display: flex; flex-direction: column;
+}
+.topbar {
+  display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
+  padding: 10px 16px; background: var(--panel); border-bottom: 1px solid var(--border);
+}
+.topbar .spacer { flex: 1; }
+.topbar .hint { color: var(--muted); font-size: 0.9em; }
+button {
+  font: inherit; padding: 8px 16px; border-radius: 8px;
+  border: 1px solid var(--border); background: var(--panel); color: var(--text); cursor: pointer;
+}
+button:disabled { opacity: 0.45; cursor: default; }
+button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+input[type="radio"] { accent-color: var(--accent); }
+#counter { color: var(--muted); font-variant-numeric: tabular-nums; }
+#slide-area { flex: 1; overflow: auto; padding: 24px; }
+.slide {
+  max-width: 960px; margin: 0 auto; background: var(--panel);
+  border: 1px solid var(--border); border-radius: 12px; padding: 28px 32px; min-height: 60vh;
+}
+.slide:focus { outline: none; }
+.slide h1 { margin: 0 0 16px; font-size: 1.7em; line-height: 1.3; }
+.slide p { margin: 0 0 12px; white-space: pre-wrap; overflow-wrap: break-word; }
+.slide pre {
+  margin: 0 0 12px; padding: 12px 14px; background: var(--code-bg);
+  border: 1px solid var(--border); border-radius: 8px; overflow: auto;
+}
+.slide pre code {
+  font-family: ui-monospace, SFMono-Regular, Consolas, "Courier New", monospace;
+  font-size: 0.95em; white-space: pre;
+}
+.quiz {
+  border: 1px solid var(--border); border-radius: 10px; background: var(--bg);
+  padding: 14px 16px; margin: 0 0 12px;
+}
+.quiz-question { font-weight: 600; margin: 0 0 8px; }
+.quiz-option {
+  display: flex; align-items: flex-start; gap: 8px;
+  padding: 6px 8px; border-radius: 6px; cursor: pointer;
+}
+.quiz-option.is-correct { background: var(--ok-bg); outline: 1px solid var(--ok-border); }
+.quiz-option.is-wrong { background: var(--err-bg); outline: 1px solid var(--err-border); }
+.quiz-actions { display: flex; gap: 8px; margin-top: 10px; }
+.quiz-result { margin: 10px 0 0; padding: 10px 12px; border-radius: 8px; background: var(--code-bg); }
+.quiz-result.hint { color: var(--muted); }
+.quiz-result.correct { background: var(--ok-bg); border: 1px solid var(--ok-border); color: var(--ok-text); }
+.quiz-result.wrong { background: var(--err-bg); border: 1px solid var(--err-border); color: var(--err-text); }
+.no-slides { text-align: center; color: var(--muted); margin-top: 40px; }
+@media (max-width: 640px) {
+  #slide-area { padding: 12px; }
+  .slide { padding: 18px 16px; border-radius: 10px; min-height: 40vh; }
+  .topbar { padding: 8px 10px; gap: 8px; }
+  .topbar .hint { display: none; }
+  button { padding: 7px 12px; }
+}
+</style>
+</head>
+<body>
+<header class="topbar" id="nav">
+  <button type="button" id="btn-prev">Назад</button>
+  <button type="button" id="btn-next">Далее</button>
+  <span id="counter"></span>
+  <span class="spacer"></span>
+  <span class="hint">Стрелки ← → переключают слайды</span>
+</header>
+<main id="slide-area">
+  <section class="slide" tabindex="-1">
+<h1>Качество ПО и ISO/IEC 25010:2023</h1>
+<p>Занятие 1 курса «Оценка качества ПО». Сегодня собираем первую запись в досье качества продукта «Конспект → HTML-презентация» (konspekt-app).</p>
+<p>Вопрос занятия: как отличить «мне нравится» и «тесты зелёные» от доказанного качества?</p>
+<p>План: определения качества; 9 характеристик продукта по ISO/IEC 25010:2023; качество при использовании по ISO/IEC 25019:2023; доступность и цена дефекта; разбор инцидентов; два тренажёра и запись в досье.</p>
+<p>Договор: утверждение без улики — мнение; «недостаточно данных» — допустимый и часто самый честный ответ.</p>
+  </section>
+  <section class="slide" tabindex="-1">
+<h1>Что значит «качественно»</h1>
+<p>По ISO 9000:2015 (в России — ГОСТ Р ИСО 9000-2015) качество — степень, в которой совокупность собственных характеристик объекта выполняет требования. Это не «нет багов», а попадание в требования и в реальное использование.</p>
+<p>Верификация отвечает на вопрос «Мы правильно сделали продукт?»: объективными свидетельствами подтверждаем, что заданные требования выполнены. Валидация отвечает «Мы сделали нужный продукт?»: подтверждаем, что он годится для конкретного предполагаемого использования.</p>
+<p>Мини-задача: коллега говорит «редактор работает быстро». Назовите 2 наблюдаемых признака и 1 недостающее свидетельство, которое превратит мнение в проверяемое утверждение.</p>
+  </section>
+  <section class="slide" tabindex="-1">
+<h1>Две модели — два стандарта</h1>
+<p>С 2023 года модели качества разнесены по двум документам.</p>
+<p>ISO/IEC 25010:2023 — модель качества продукта: 9 характеристик самого ПО. Она описывает, какими свойствами обладает продукт.</p>
+<p>ISO/IEC 25019:2023 — качество при использовании: 3 характеристики того, как продукт работает для человека и бизнеса в реальном контексте. Это beneficialness (полезность для целей, включая удобство и доступность), freedom from risk (свобода от риска для экономики, экологии, здоровья и жизни) и acceptability (приемлемость для пользователей и заинтересованных сторон).</p>
+<p>В редакции 2011 года всё было в одном ISO/IEC 25010: 8 характеристик продукта и 5 характеристик качества при использовании. ГОСТ Р ИСО/МЭК 25010-2015 соответствует той, старой редакции; в курсе опираемся на редакцию 2023 года.</p>
+  </section>
+  <section class="slide" tabindex="-1">
+<h1>Девять характеристик продукта</h1>
+<p>Девять характеристик качества продукта по ISO/IEC 25010:2023 — и что каждая оценивает:</p>
+<pre><code>1. Functional suitability — полнота, корректность и уместность функций
+2. Performance efficiency — время, ресурсы, пропускная способность
+3. Compatibility — сосуществование и обмен с другими системами
+4. Interaction capability — обучение, работа, защита от ошибок, доступность, вовлечённость
+5. Reliability — безотказность, готовность, восстановление
+6. Security — конфиденциальность, целостность, подлинность, подотчётность, сопротивление атакам
+7. Maintainability — модульность, анализируемость, изменяемость, тестируемость
+8. Flexibility — адаптируемость, масштабируемость, устанавливаемость, заменяемость
+9. Safety — ограничения эксплуатации, выявление рисков, fail safe, предупреждение об опасности, безопасная интеграция</code></pre>
+<p>Названия и состав — по официальному превью стандарта и разбору arc42; полный платный текст не цитируется.</p>
+  </section>
+  <section class="slide" tabindex="-1">
+<h1>2011 → 2023: что поменялось</h1>
+<pre><code>2011 (8 характеристик)      2023 (9 характеристик)
+Usability               →   Interaction capability
+Portability             →   Flexibility (переносимость внутри)
+—                       →   Safety (новая характеристика)
+Reliability: maturity   →   Reliability: faultlessness
+Security                →   Security (+ resistance)</code></pre>
+<p>Что это меняет на практике:</p>
+<p>• «Удобство использования» стало шире: обучение, защита от ошибок, вовлечённость, инклюзивность, помощь, самоописательность.</p>
+<p>• Переносимость не исчезла: установка, адаптация и замена входят в Flexibility вместе с масштабируемостью.</p>
+<p>• Появилась Safety — и её нельзя путать с Security.</p>
+<p>• В 2011 году было 8 характеристик продукта и 5 качества при использовании; в 2023-м — 9 в ISO/IEC 25010 и 3 в ISO/IEC 25019.</p>
+  </section>
+  <section class="slide" tabindex="-1">
+<h1>Security ≠ Safety</h1>
+<p>В русском языке оба слова звучат как «безопасность», но в ISO/IEC 25010:2023 это две разные характеристики.</p>
+<p>Security (защищённость) — свойства продукта противостоять атакам и нежелательному доступу: конфиденциальность, целостность, неотказуемость, подотчётность, подлинность, resistance. Вопрос: «Что сделает злоумышленник?»</p>
+<p>Safety (безопасность) — отсутствие недопустимого вреда людям, имуществу, среде и бизнесу: ограничения эксплуатации, выявление опасностей, fail safe, предупреждение об опасности, безопасная интеграция. Вопрос: «Что случится с человеком и средой, если продукт ошибётся или откажет?»</p>
+<p>Классический пример: 737 MAX и Ariane 5 — провал Safety; утечка переписки или подмена сборки — провал Security.</p>
+  </section>
+  <section class="slide" tabindex="-1">
+<h1>Проверка: Security или Safety?</h1>
+<p>Карточка из тренажёра: «При обновлении конфигурации дозиметр в процедурном кабинете выдал дозу в 10 раз больше заданной; пациент пострадал. Расследование показало, что валидатор пропустил опасное значение». Какая характеристика провалилась в первую очередь?</p>
+    <div class="quiz" data-quiz="0">
+      <p class="quiz-question">Дозиметр выдал опасную для пациента дозу из-за пропущенного валидатором значения. Какая характеристика ISO/IEC 25010:2023 провалилась в первую очередь?</p>
+      <label class="quiz-option"><input type="radio" name="quiz-0" value="0"> <span>Security — конфиденциальность и целостность данных</span></label>
+      <label class="quiz-option"><input type="radio" name="quiz-0" value="1"> <span>Compatibility — совместимость с другим оборудованием</span></label>
+      <label class="quiz-option"><input type="radio" name="quiz-0" value="2"> <span>Maintainability — сложность сопровождения кода</span></label>
+      <label class="quiz-option"><input type="radio" name="quiz-0" value="3"> <span>Safety — безопасность для человека и защита от опасных последствий</span></label>
+      <div class="quiz-actions">
+        <button type="button" class="quiz-check">Проверить</button>
+        <button type="button" class="quiz-reset" hidden>Сбросить</button>
+      </div>
+      <p class="quiz-result" hidden></p>
+    </div>
+  </section>
+  <section class="slide" tabindex="-1">
+<h1>Доступность: девятки на 30-дневный месяц</h1>
+<p>База расчёта: 30 суток = 43 200 минут. Считаем, сколько времени сервис может быть недоступен при заданной доступности:</p>
+<pre><code>Доступность  Простой за 30 суток
+99%          432 мин (7,2 ч)
+99,9%        43,2 мин
+99,99%       4,32 мин
+99,999%      25,9 с (а не минут!)</code></pre>
+<p>• Каждая следующая девятка уменьшает допустимый простой в 10 раз.</p>
+<p>• Доступность не равна правильности результата: сервис может быть доступен 99,9% времени и при этом отдавать неверные расчёты или ошибки. Нужны success rate, корректность и окно измерения.</p>
+<p>• «Пять девяток» — это цель и стоимость, а не свойство «качества вообще».</p>
+  </section>
+  <section class="slide" tabindex="-1">
+<h1>Проверка: посчитайте простой</h1>
+<p>Один из главных навыков — не путать минуты с секундами и всегда проверять базу расчёта. Сервис обещает доступность 99,999% в течение 30-дневного месяца (43 200 минут). Сколько времени простоя это допускает?</p>
+    <div class="quiz" data-quiz="1">
+      <p class="quiz-question">Доступность 99,999% за 30-дневный месяц (43 200 минут) допускает простой примерно…</p>
+      <label class="quiz-option"><input type="radio" name="quiz-1" value="0"> <span>4,32 минуты</span></label>
+      <label class="quiz-option"><input type="radio" name="quiz-1" value="1"> <span>25,9 секунды</span></label>
+      <label class="quiz-option"><input type="radio" name="quiz-1" value="2"> <span>25,9 минуты</span></label>
+      <label class="quiz-option"><input type="radio" name="quiz-1" value="3"> <span>43,2 минуты</span></label>
+      <div class="quiz-actions">
+        <button type="button" class="quiz-check">Проверить</button>
+        <button type="button" class="quiz-reset" hidden>Сбросить</button>
+      </div>
+      <p class="quiz-result" hidden></p>
+    </div>
+  </section>
+  <section class="slide" tabindex="-1">
+<h1>Цена дефекта: эвристика, а не закон</h1>
+<p>Удобная картинка «1 → 5 → 10 → 50» — учебная иллюстрация, а не измеренный закон. Что известно точнее:</p>
+<p>• Boehm и Basili (2001): исправление дефекта после поставки часто в 100 раз дороже, чем на этапах требований и проектирования; для небольших некритичных систем отношение ближе к 5:1, чем к 100:1.</p>
+<p>• Знаменитая таблица «IBM SSI» (1 : 6,5 : 15 : 60–100) — скорее фольклор: она восходит к внутренним учебным заметкам 1981 года, а не к рецензируемому исследованию (разбор Лорана Боссави, «The Leprechauns of Software Engineering»).</p>
+<p>• Цену определяют вероятность обнаружения, радиус поражения, возможность отката, порча данных и регуляторные штрафы.</p>
+<p>Ожидаемая цена ≈ P(дефект) × P(обнаружение на этапе) × стоимость исправления × радиус поражения.</p>
+<p>«Чем раньше, тем дешевле» — тенденция, а не гарантия: масштаб, интеграцию и безопасность часто проверяют только на поздних этапах.</p>
+  </section>
+  <section class="slide" tabindex="-1">
+<h1>Кейсы: Ariane 5 и Knight Capital</h1>
+<p>Ariane 5 (1996). Через ~37 с после зажигания (≈30 с после старта) оба инерциальных блока отказали: значение горизонтальной скорости не поместилось в 16-битное целое. Функция выравнивания была унаследована от Ariane 4 и после старта уже не требовалась. Бортовой компьютер принял диагностические данные за полётные и отклонил сопла; ракета разрушилась. Урок: повторное использование без анализа контекста и общая причина отказа в «резервных» каналах.</p>
+<p>Knight Capital (2012). Новый торговый код развернули на 7 из 8 серверов; на восьмом остался старый код Power Peg, включившийся из-за переиспользованного флага нового релиза, — это не «забытая настройка». За 45 минут: 4 млн исполнений, 212 родительских ордеров породили миллионы дочерних, убыток $440 млн до налогов.</p>
+<p>Урок: ручное развёртывание без сверки версий и мёртвый код с переиспользованными флагами.</p>
+  </section>
+  <section class="slide" tabindex="-1">
+<h1>Кейсы: Boeing 737 MAX и CrowdStrike</h1>
+<p>Boeing 737 MAX (2018–2019). 346 погибших в двух катастрофах. MCAS — функция улучшения продольной устойчивости для сертификации, а не бытовое «антисваливание»: она могла срабатывать повторно и получала данные от одного датчика угла атаки. Процедура runaway stabilizer в QRH была, но сама MCAS и её поведение были исключены из документации и обучения. В 2020 году FAA потребовала два датчика, запрет повторных срабатываний и возможность вмешаться пилотам.</p>
+<p>CrowdStrike (19 июля 2024). Обновление Channel File 291 объявляло 21 входное поле, а сенсор ожидал 20 — чтение за границей памяти и сбой. Пострадали около 8,5 млн Windows-устройств. Откат контента занял 78 минут, но уже упавшие машины восстанавливали вручную. $5,4 млрд — оценка Parametrix ущерба компаний Fortune 500, а не финансовый результат CrowdStrike.</p>
+  </section>
+  <section class="slide" tabindex="-1">
+<h1>Свежие кейсы 2025–2026</h1>
+<p>• AWS us-east-1, 19–20 октября 2025. Латентная гонка в автоматике управления DNS DynamoDB создала пустую DNS-запись регионального эндпоинта; автоматика не смогла её исправить. Каскад затронул EC2, NLB, Lambda, ECS, EKS, STS и Redshift; сбой длился около 14,5 часа.</p>
+<p>• Cloudflare, 18 ноября 2025. Изменение прав в одной из баз привело к дублированию записей в feature-файле Bot Management; файл вырос вдвое и превысил лимит, который читал роутер. Сбой с 11:20 UTC, основное восстановление к 14:30 UTC.</p>
+<p>• Microsoft 365 / Exchange Online, 12–14 ноября 2026. Латентный дефект шлюзов, внесённый в июле, проявился после изменения трафика и снижения ёмкости парка на 14% на плановом обслуживании; более 80% шлюзов стали недоступны, изоляция и переход на резервный пул не сработали. Официальный PIR доступен в центре администрирования; публичная сводка вторична.</p>
+<p>Общий вывод: «один плохой код» и «виноват релиз» — упрощения.</p>
+  </section>
+  <section class="slide" tabindex="-1">
+<h1>Проверка: что доказывают зелёные тесты?</h1>
+<p>В тренажёре вы увидите 12 улик по продукту «Конспект → HTML-презентация». Одна из них: «31.12.2026 выполнен прогон unit-тестов: 74 теста, 74 прошли, 0 упали, 116 мс». Что из этого следует?</p>
+    <div class="quiz" data-quiz="2">
+      <p class="quiz-question">Прогон 74 unit-тестов прошёл без ошибок. Какое утверждение самое честное?</p>
+      <label class="quiz-option"><input type="radio" name="quiz-2" value="0"> <span>Продукт качественный по всем девяти характеристикам ISO/IEC 25010:2023</span></label>
+      <label class="quiz-option"><input type="radio" name="quiz-2" value="1"> <span>Продукт можно объявлять обязательным для всех студентов и браузеров</span></label>
+      <label class="quiz-option"><input type="radio" name="quiz-2" value="2"> <span>Проверенные unit-тестами функции работают на этой версии; остальные свойства и сценарии не проверены</span></label>
+      <label class="quiz-option"><input type="radio" name="quiz-2" value="3"> <span>Тесты ничего не значат, потому что их писали разработчики</span></label>
+      <div class="quiz-actions">
+        <button type="button" class="quiz-check">Проверить</button>
+        <button type="button" class="quiz-reset" hidden>Сбросить</button>
+      </div>
+      <p class="quiz-result" hidden></p>
+    </div>
+  </section>
+  <section class="slide" tabindex="-1">
+<h1>Источники и дата сверки</h1>
+<p>Факты и ссылки сверены 31.12.2026; полный список — в 01_Карта_занятия.md.</p>
+<p>• ISO/IEC 25010:2023 — iso.org/standard/78176.html; превью стандарта и разбор arc42 (quality.arc42.org/standards/iso-25010, quality.arc42.org/articles/iso-25010-update-2023).</p>
+<p>• ISO/IEC 25019:2023 — iso.org/standard/78177.html; quality.arc42.org/standards/iso-25019.</p>
+<p>• ГОСТ Р ИСО 9000-2015 и ГОСТ Р ИСО/МЭК 25010-2015 — base.garant.ru/71283064 и base.garant.ru/71333208.</p>
+<p>• Boehm &amp; Basili, Software Defect Reduction Top 10 List (2001) — cs.umd.edu; разбор IBM SSI — L. Bossavit, The Leprechauns of Software Engineering.</p>
+<p>• Ariane 5 — отчёт комиссии ESA (1996); Knight Capital — приказ SEC № 34-70694 (2013); 737 MAX — FAA AD 2020 и материалы расследований; CrowdStrike — официальный RCA Channel File 291 (2024).</p>
+<p>• AWS — aws.amazon.com/message/101925; Cloudflare — blog.cloudflare.com/18-november-2025-outage; Microsoft 365 (2026) — официальный PIR в центре администрирования и вторичные сводки.</p>
+<p>• konspekt-app — README.md, lib/, tests/unit/ в репозитории курса.</p>
+  </section>
+  <section class="slide" tabindex="-1">
+<h1>Практика: два тренажёра и запись в досье</h1>
+<p>• Флагман (12 минут) — «Досье качества: 12 улик для ISO/IEC 25010:2023»: /trainers/index.html#/trainer/t01-evidence. Раскладываем 12 улик konspekt-app по 9 характеристикам и корзине «Недостаточно данных», выбираем вердикт и три блокирующих пробела.</p>
+<p>• Короткий режим (6 минут) — «Инцидент-детектив: триггер ≠ корневая причина»: /trainers/index.html#/trainer/t01-incident. Раскладываем утверждения по ролям: триггер, корневая причина, усилитель, последствие.</p>
+<p>Запись в досье: характеристика → утверждение → улика и источник → тип улики → статус → ограничение → решение.</p>
+<p>Домашнее задание: взять один инцидент 2024–2026 из официального postmortem и заполнить карточку «триггер / корневая причина / усилители / последствие / урок / характеристика ISO 25010:2023 / чего мы не знаем». Рубрика: 5 критериев по 0–2 балла, зачёт от 7 баллов и обязательный первичный источник. Срок — до начала занятия 2.</p>
+<p></p>
+  </section>
+</main>
+<script type="application/json" id="quiz-data">[{"correctIndex":3,"options":["Security — конфиденциальность и целостность данных","Compatibility — совместимость с другим оборудованием","Maintainability — сложность сопровождения кода","Safety — безопасность для человека и защита от опасных последствий"],"explanation":"Вред пациенту — это Safety: ограничения эксплуатации, выявление рисков и fail safe. Security — про атаки и несанкционированный доступ; здесь опасный результат возник без злоумышленника."},{"correctIndex":1,"options":["4,32 минуты","25,9 секунды","25,9 минуты","43,2 минуты"],"explanation":"0,001% × 43 200 мин = 0,432 мин = 25,9 с. Ответ «25,9 минуты» — та самая путаница минут и секунд, которая была в старой версии лекции."},{"correctIndex":2,"options":["Продукт качественный по всем девяти характеристикам ISO/IEC 25010:2023","Продукт можно объявлять обязательным для всех студентов и браузеров","Проверенные unit-тестами функции работают на этой версии; остальные свойства и сценарии не проверены","Тесты ничего не значат, потому что их писали разработчики"],"explanation":"Зелёный прогон — свидетельство только о том, что покрывают эти 74 проверки, на этой версии. Данных о совместимости с браузерами, производительности на длинных конспектах и разграничении доступа нет; это не отменяет пользы прогона."}]</script>
+<script>
+(function () {
+  'use strict';
+  var slides = Array.prototype.slice.call(document.querySelectorAll('.slide'));
+  var area = document.getElementById('slide-area');
+  var counter = document.getElementById('counter');
+  var prevBtn = document.getElementById('btn-prev');
+  var nextBtn = document.getElementById('btn-next');
+  var nav = document.getElementById('nav');
+  var current = 0;
+
+  function show(i) {
+    if (slides.length === 0) { return; }
+    current = Math.max(0, Math.min(slides.length - 1, i));
+    slides.forEach(function (s, idx) { s.hidden = idx !== current; });
+    counter.textContent = (current + 1) + ' / ' + slides.length;
+    prevBtn.disabled = current === 0;
+    nextBtn.disabled = current === slides.length - 1;
+    if (area) { area.scrollTop = 0; }
+  }
+
+  prevBtn.addEventListener('click', function () { show(current - 1); slides[current].focus({ preventScroll: true }); });
+  nextBtn.addEventListener('click', function () { show(current + 1); slides[current].focus({ preventScroll: true }); });
+
+  // Стрелки переключают слайды, но не перехватывают ввод в полях, кнопках и квизах.
+  document.addEventListener('keydown', function (e) {
+    if (e.altKey || e.ctrlKey || e.metaKey) { return; }
+    if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') { return; }
+    var t = e.target;
+    if (t && typeof t.closest === 'function' && t.closest('input, textarea, select, button, .quiz')) { return; }
+    e.preventDefault();
+    show(e.key === 'ArrowLeft' ? current - 1 : current + 1);
+  });
+
+  var quizDataEl = document.getElementById('quiz-data');
+  var quizzes = [];
+  if (quizDataEl) {
+    try { quizzes = JSON.parse(quizDataEl.textContent) || []; } catch (err) { quizzes = []; }
+  }
+  quizzes.forEach(function (q, qi) {
+    var root = document.querySelector('[data-quiz="' + qi + '"]');
+    if (!root) { return; }
+    var radios = Array.prototype.slice.call(root.querySelectorAll('input[type="radio"]'));
+    var labels = Array.prototype.slice.call(root.querySelectorAll('.quiz-option'));
+    var checkBtn = root.querySelector('.quiz-check');
+    var resetBtn = root.querySelector('.quiz-reset');
+    var result = root.querySelector('.quiz-result');
+    if (!checkBtn || !resetBtn || !result || radios.length === 0) { return; }
+    checkBtn.addEventListener('click', function () {
+      var chosen = -1;
+      for (var i = 0; i < radios.length; i += 1) { if (radios[i].checked) { chosen = i; break; } }
+      result.className = 'quiz-result';
+      result.hidden = false;
+      if (chosen === -1) {
+        result.classList.add('hint');
+        result.textContent = 'Выберите вариант и нажмите «Проверить».';
+        return;
+      }
+      radios.forEach(function (r) { r.disabled = true; });
+      labels[q.correctIndex].classList.add('is-correct');
+      var ok = chosen === q.correctIndex;
+      if (!ok) { labels[chosen].classList.add('is-wrong'); }
+      result.classList.add(ok ? 'correct' : 'wrong');
+      result.textContent = (ok ? 'Верно. ' : 'Неверно. ') + 'Правильный ответ: ' + q.options[q.correctIndex] + (q.explanation ? ' — ' + q.explanation : '');
+      checkBtn.disabled = true;
+      resetBtn.hidden = false;
+    });
+    resetBtn.addEventListener('click', function () {
+      radios.forEach(function (r) { r.checked = false; r.disabled = false; });
+      labels.forEach(function (l) { l.classList.remove('is-correct'); l.classList.remove('is-wrong'); });
+      result.className = 'quiz-result';
+      result.hidden = true;
+      result.textContent = '';
+      checkBtn.disabled = false;
+      resetBtn.hidden = true;
+    });
+  });
+
+  if (slides.length === 0) {
+    nav.hidden = true;
+    var msg = document.createElement('p');
+    msg.className = 'no-slides';
+    msg.textContent = 'Нет слайдов';
+    if (area) { area.appendChild(msg); }
+  } else {
+    show(0);
+  }
+})();
+</script>
+</body>
+</html>

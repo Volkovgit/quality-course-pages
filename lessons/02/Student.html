@@ -1,0 +1,346 @@
+<!DOCTYPE html>
+<html lang="ru" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Жизненный цикл, обратная связь, Scrum и Kanban</title>
+<style>
+:root {
+  color-scheme: light;
+  --bg: #f2f4f7; --panel: #ffffff; --text: #1c2430; --muted: #5b6675;
+  --border: #d7dce3; --accent: #2f6fed; --accent-contrast: #ffffff; --code-bg: #eef1f5;
+  --ok-bg: #e6f6e9; --ok-border: #2e9e57; --ok-text: #1d6e3b;
+  --err-bg: #fdeaea; --err-border: #cf4b43; --err-text: #a03a34;
+}
+html[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #12161d; --panel: #1a2029; --text: #e8ecf2; --muted: #9aa5b4;
+  --border: #2b333f; --accent: #5c9bff; --accent-contrast: #0d1420; --code-bg: #232a35;
+  --ok-bg: #17301f; --ok-border: #3ba763; --ok-text: #8fd6a4;
+  --err-bg: #341c1c; --err-border: #c25850; --err-text: #eba9a4;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html, body { height: 100%; }
+body {
+  margin: 0; background: var(--bg); color: var(--text);
+  font: 16px/1.6 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  display: flex; flex-direction: column;
+}
+.topbar {
+  display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
+  padding: 10px 16px; background: var(--panel); border-bottom: 1px solid var(--border);
+}
+.topbar .spacer { flex: 1; }
+.topbar .hint { color: var(--muted); font-size: 0.9em; }
+button {
+  font: inherit; padding: 8px 16px; border-radius: 8px;
+  border: 1px solid var(--border); background: var(--panel); color: var(--text); cursor: pointer;
+}
+button:disabled { opacity: 0.45; cursor: default; }
+button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+input[type="radio"] { accent-color: var(--accent); }
+#counter { color: var(--muted); font-variant-numeric: tabular-nums; }
+#slide-area { flex: 1; overflow: auto; padding: 24px; }
+.slide {
+  max-width: 960px; margin: 0 auto; background: var(--panel);
+  border: 1px solid var(--border); border-radius: 12px; padding: 28px 32px; min-height: 60vh;
+}
+.slide:focus { outline: none; }
+.slide h1 { margin: 0 0 16px; font-size: 1.7em; line-height: 1.3; }
+.slide p { margin: 0 0 12px; white-space: pre-wrap; overflow-wrap: break-word; }
+.slide pre {
+  margin: 0 0 12px; padding: 12px 14px; background: var(--code-bg);
+  border: 1px solid var(--border); border-radius: 8px; overflow: auto;
+}
+.slide pre code {
+  font-family: ui-monospace, SFMono-Regular, Consolas, "Courier New", monospace;
+  font-size: 0.95em; white-space: pre;
+}
+.quiz {
+  border: 1px solid var(--border); border-radius: 10px; background: var(--bg);
+  padding: 14px 16px; margin: 0 0 12px;
+}
+.quiz-question { font-weight: 600; margin: 0 0 8px; }
+.quiz-option {
+  display: flex; align-items: flex-start; gap: 8px;
+  padding: 6px 8px; border-radius: 6px; cursor: pointer;
+}
+.quiz-option.is-correct { background: var(--ok-bg); outline: 1px solid var(--ok-border); }
+.quiz-option.is-wrong { background: var(--err-bg); outline: 1px solid var(--err-border); }
+.quiz-actions { display: flex; gap: 8px; margin-top: 10px; }
+.quiz-result { margin: 10px 0 0; padding: 10px 12px; border-radius: 8px; background: var(--code-bg); }
+.quiz-result.hint { color: var(--muted); }
+.quiz-result.correct { background: var(--ok-bg); border: 1px solid var(--ok-border); color: var(--ok-text); }
+.quiz-result.wrong { background: var(--err-bg); border: 1px solid var(--err-border); color: var(--err-text); }
+.no-slides { text-align: center; color: var(--muted); margin-top: 40px; }
+@media (max-width: 640px) {
+  #slide-area { padding: 12px; }
+  .slide { padding: 18px 16px; border-radius: 10px; min-height: 40vh; }
+  .topbar { padding: 8px 10px; gap: 8px; }
+  .topbar .hint { display: none; }
+  button { padding: 7px 12px; }
+}
+</style>
+</head>
+<body>
+<header class="topbar" id="nav">
+  <button type="button" id="btn-prev">Назад</button>
+  <button type="button" id="btn-next">Далее</button>
+  <span id="counter"></span>
+  <span class="spacer"></span>
+  <span class="hint">Стрелки ← → переключают слайды</span>
+</header>
+<main id="slide-area">
+  <section class="slide" tabindex="-1">
+<h1>Жизненный цикл, обратная связь, Scrum и Kanban</h1>
+<p>Занятие 2 курса «Оценка качества ПО». Вопрос занятия: не «водопад или Agile?», а где и как быстро мы узнаём, что ошиблись, и сколько стоит исправление.</p>
+<p>На занятии: жизненный цикл как процессы и активности; длина петли обратной связи и размер батча; Waterfall, V-модель и спираль без мифов; Scrum по Scrum Guide 2020, XP, Kanban, DevOps; регуляторика и кейсы с данными.</p>
+<p>Практика: два тренажёра — «Контур обратной связи» (12 минут) и «Очередь качества» (6 минут) — и запись в досье.</p>
+  </section>
+  <section class="slide" tabindex="-1">
+<h1>Жизненный цикл — это не лестница</h1>
+<p>Жизненный цикл (SDLC) — совокупность процессов и активностей от замысла до вывода из эксплуатации. Линейные этапы — лишь одна из моделей: в итеративном цикле анализ, проектирование, разработка и проверка повторяются в каждой итерации.</p>
+<p>Почему процесс влияет на качество — четыре причины без дубля:</p>
+<p>• Момент обнаружения дефекта определяет цену исправления.</p>
+<p>• Длина петли обратной связи: размер батча, частота интеграции и уровень автоматизации.</p>
+<p>• Прозрачность критериев: Definition of Done и критерии приёмки.</p>
+<p>• Ответственность: кто и по каким доказательствам подписывает выпуск.</p>
+<p>Короткая итерация без инженерных практик и явных критериев качества не даёт.</p>
+  </section>
+  <section class="slide" tabindex="-1">
+<h1>Цена длины петли и размера батча</h1>
+<p>Учебная модель на продукте «Конспект → HTML-презентация» (не статистика): в проекте 8 дефектов, 7 практик качества, бюджет переделок 22 человеко-дня.</p>
+<pre><code>Дефект D4: парсер режет «---» внутри блока кода
+  в итерации — 0,5 ч.-д.   перед релизом — 2 ч.-д.   после релиза — 6 ч.-д.
+
+Конфигурация                      Контроль  Переделки  Итого  Первое доказательство
+2 недели + K1–K7 (полный)              8,0      11,5   19,5  неделя 2
+8 недель + K2, K3, K6 (в конце)        4,0      46,0   50,0  неделя 8
+1 неделя + K1, K2 (без проверок)       2,5      45,5   48,0  неделя 1</code></pre>
+<p>Вывод: короткая итерация сама по себе не спасает — в строке «1 неделя» 5 дефектов ушли в прод. Важен контур: какие практики ловят дефект, на какой стадии и когда мы получаем первое доказательство.</p>
+  </section>
+  <section class="slide" tabindex="-1">
+<h1>Классика: Waterfall, V-модель, спираль</h1>
+<p>Waterfall. Этапы идут последовательно, тестирование — отдельная фаза после разработки. Уолтер Ройс (1970) сам описал такую схему и предупредил: в чистом виде она рискованна и ведёт к провалу; уже он предлагал «сделать дважды» и доставить вторую версию.</p>
+<p>V-модель. На каждый шаг спуска (требования, архитектура, детали) есть парный шаг подъёма — верификация и валидация; тесты проектируются заранее. Это не TDD: «разработка через тестирование» — практика XP, где тест пишут до кода.</p>
+<p>Спираль (Боэм, 1988). Каждый виток: цели и ограничения → анализ рисков → разработка и проверка → планирование следующего витка. Дороже, зато риски видны рано.</p>
+  </section>
+  <section class="slide" tabindex="-1">
+<h1>Проверка: V-модель и TDD</h1>
+<p>На собеседовании кандидат говорит: «Мы работаем по V-модели, то есть разрабатываем через тестирование: сначала пишем тест, потом код». Что здесь не так?</p>
+    <div class="quiz" data-quiz="0">
+      <p class="quiz-question">В чём ошибка утверждения «V-модель — это разработка через тестирование (TDD)»?</p>
+      <label class="quiz-option"><input type="radio" name="quiz-0" value="0"> <span>Ошибки нет: V-модель и есть TDD, просто название другое</span></label>
+      <label class="quiz-option"><input type="radio" name="quiz-0" value="1"> <span>Ошибка только в переводе: TDD — это V-модель для мобильных приложений</span></label>
+      <label class="quiz-option"><input type="radio" name="quiz-0" value="2"> <span>V-модель — модель жизненного цикла, где каждой стадии разработки соответствует стадия верификации и валидации; TDD — практика XP «сначала тест, потом код»</span></label>
+      <label class="quiz-option"><input type="radio" name="quiz-0" value="3"> <span>Ошибка в том, что в V-модели тестирование вообще не проектируют заранее</span></label>
+      <div class="quiz-actions">
+        <button type="button" class="quiz-check">Проверить</button>
+        <button type="button" class="quiz-reset" hidden>Сбросить</button>
+      </div>
+      <p class="quiz-result" hidden></p>
+    </div>
+  </section>
+  <section class="slide" tabindex="-1">
+<h1>Agile и Scrum по Scrum Guide 2020</h1>
+<p>Agile Manifesto (2001): люди и взаимодействия важнее процессов и инструментов; работающий продукт важнее исчерпывающей документации; сотрудничество с заказчиком важнее согласования контракта; готовность к изменениям важнее следования плану. При этом ценность правого не отрицается: документация и план нужны, в регулируемой среде они часть доказательств.</p>
+<p>Scrum — лёгкий фреймворк с фиксированными спринтами:</p>
+<pre><code>Спринт: не длиннее месяца (часто 1–2 недели)
+3 обязанности: Product Owner, Scrum Master, Developers
+5 событий: Sprint, Planning, Daily Scrum, Review, Retrospective
+3 артефакта: Product Backlog, Sprint Backlog, Increment
+3 обязательства: Product Goal, Sprint Goal, Definition of Done</code></pre>
+<p>Scrum «намеренно неполон»: инженерные практики (TDD, автотесты, CI) приходят из XP и DevOps; частичная реализация Scrum — это не Scrum.</p>
+  </section>
+  <section class="slide" tabindex="-1">
+<h1>DoD, критерии приёмки и ретроспектива</h1>
+<p>Definition of Done — формальное описание состояния Инкремента, когда он соответствует мерам качества, необходимым для продукта. Работа не считается частью Инкремента, пока не выполнены все пункты DoD; организационный стандарт — минимум.</p>
+<p>Критерии приёмки (AC) — условия для конкретного элемента бэклога; DoD — общая планка для всех. «Done» не равно «Released»: задача может быть готова, но ещё не выпущена — её держат feature flag, канареечный выпуск или окно релиза.</p>
+<p>Ретроспектива — не только про DoD: команда инспектирует качество и эффективность своей работы и планирует улучшения; DoD — один из предметов.</p>
+    <div class="quiz" data-quiz="1">
+      <p class="quiz-question">Какой пункт Definition of Done сформулирован проверяемо?</p>
+      <label class="quiz-option"><input type="radio" name="quiz-1" value="0"> <span>Код прошёл независимое ревью, а критерии приёмки подтверждены отчётом на нужной версии</span></label>
+      <label class="quiz-option"><input type="radio" name="quiz-1" value="1"> <span>Код написан аккуратно и выглядит хорошо</span></label>
+      <label class="quiz-option"><input type="radio" name="quiz-1" value="2"> <span>Тестировщик сказал, что всё работает</span></label>
+      <label class="quiz-option"><input type="radio" name="quiz-1" value="3"> <span>Разработчик уверен в своём результате</span></label>
+      <div class="quiz-actions">
+        <button type="button" class="quiz-check">Проверить</button>
+        <button type="button" class="quiz-reset" hidden>Сбросить</button>
+      </div>
+      <p class="quiz-result" hidden></p>
+    </div>
+  </section>
+  <section class="slide" tabindex="-1">
+<h1>XP: откуда в Agile берётся качество</h1>
+<p>Extreme Programming (Кент Бек, конец 1990-х) — набор инженерных практик, которые превращают короткую итерацию в работающий продукт:</p>
+<pre><code>Парное программирование — код пишут двое за одним компьютером
+TDD — красный → зелёный → рефакторинг: сначала падающий тест, потом код
+Непрерывная интеграция — изменения часто вливаются в общую ветку и проверяются
+Маленькие релизы — маленькие порции ценности часто доходят до пользователя
+Рефакторинг и коллективное владение кодом
+Приёмочные тесты — вместе с заказчиком</code></pre>
+<p>Scrum не содержит этих практик: он говорит, что и когда делать, а XP и DevOps — как делать так, чтобы Инкремент был действительно качественным. Поэтому вопрос «Scrum или XP?» обычно неверен: их сочетают.</p>
+  </section>
+  <section class="slide" tabindex="-1">
+<h1>Kanban: поток, WIP-лимиты и цикл</h1>
+<p>Kanban вырос из производственной системы Toyota; для разработки его адаптировал Дэвид Андерсон (2004–2007). Вместо спринтов — визуализация потока и ограничение незавершённой работы (WIP).</p>
+<p>• WIP-лимит не даёт брать всё больше задач: когда задач слишком много, тестирование становится бутылочным горлышком, а cycle time растёт.</p>
+<p>• The Kanban Guide (май 2025) называет 4 обязательные метрики потока: WIP, throughput, work item age, cycle time; плюс SLE — прогноз срока прохождения задачи с вероятностью.</p>
+<p>• Закон Литтла: WIP ≈ throughput × cycle time. Пример: 12 задач в работе, 4 задачи в неделю → cycle time ≈ 3 недели. Хотите быстрее — сократите WIP или увеличьте пропускную способность.</p>
+  </section>
+  <section class="slide" tabindex="-1">
+<h1>DevOps и непрерывная поставка</h1>
+<p>DevOps — культура и практики, которые связывают разработку и эксплуатацию общей ответственностью за качество в продакшене.</p>
+<p>• CI: изменения часто вливаются в общую ветку (trunk-based development — не реже раза в день), каждое изменение автоматически собирается и проверяется.</p>
+<p>• Continuous delivery: продукт в любой момент готов к выпуску; continuous deployment: каждое прошедшее проверки изменение автоматически уходит в прод.</p>
+<p>• Маленькие батчи, feature flags (выпуск отделён от развёртывания), канареечный выпуск, наблюдаемость и быстрый откат уменьшают радиус поражения.</p>
+<p>• Пять метрик DORA: change lead time, deployment frequency, failed deployment recovery time, change fail rate, deployment rework rate; скорость и стабильность — не разменная монета.</p>
+<p>• DORA 2025: ИИ — усилитель; с пропускной способностью связь положительная, с устойчивостью доставки — по-прежнему отрицательная.</p>
+  </section>
+  <section class="slide" tabindex="-1">
+<h1>Регуляторика: доказуемость, а не водопад</h1>
+<p>Миф: «в регулируемых отраслях возможен только водопад». Это не так. Регуляторика требует доказуемости, прослеживаемости и управления рисками, а не конкретной модели жизненного цикла.</p>
+<p>• AAMI TIR45:2023 «Guidance on the use of AGILE practices in the development of medical device software» признан FDA (Recognition #13-143, запись от 26.05.2025): Agile-практики допустимы в регулируемой медтехнике при доказательствах и контроле.</p>
+<p>• IEC 62304:2006+AMD1:2015 задаёт процессы жизненного цикла медицинского ПО, классы безопасности и управление SOUP, но не требует каскада.</p>
+<p>• Водопад — один из допустимых вариантов, когда требования стабильны и важна поэтапная приёмка. Итерации и гибридные схемы тоже проходят, если есть прослеживаемость «требования → риски → проверки» и свидетельства на нужной версии.</p>
+  </section>
+  <section class="slide" tabindex="-1">
+<h1>Кейс: имплантируемый кардиостимулятор</h1>
+<p>Данные. ПО управляет стимуляцией сердца и собирает телеметрию; мобильное приложение показывает данные врачу. Регуляторы: IEC 62304, ISO 14971, FDA. Аппаратная часть фиксирована, документация и прослеживаемость обязательны; испытания идут на стендах, в симуляторах и клинике. Ошибка может убить пациента.</p>
+<p>Разбор. Имплантируемая часть — высокий класс риска: разумны поэтапная V-модель, анализ опасностей, независимая верификация, трассировка и заморозка требований. Мобильное приложение — ниже классом: здесь возможны итерации. Agile-практики допустимы в рамках сертифицированной системы менеджмента качества (AAMI TIR45:2023), но для каждого класса риска нужны свои доказательства.</p>
+<p>Вопрос не «Agile или водопад?», а «какие практики и доказательства нужны для этого риска?».</p>
+  </section>
+  <section class="slide" tabindex="-1">
+<h1>Кейс: стартап доставки еды за 3 месяца</h1>
+<p>Данные. Три основателя, ограниченный бюджет, 3 месяца до запуска. Главная гипотеза: будут ли люди заказывать еду через приложение. Требования меняются каждую неделю, рынок неизвестен, команда маленькая, всё в облаке. Цена ошибки в платежах и персональных данных высокая, в остальном — терпимая.</p>
+<p>Разбор. Здесь не работает вопрос «Scrum или Kanban?»: подойдут и лёгкий Scrum, и Kanban, и их смесь. Важнее другое: недельная петля «гипотеза → проверка → вывод»; ручные и полуавтоматические проверки критичного пути (платежи, адреса, персональные данные); осознанный технический долг с реестром и триггерами выплаты. «Качество кода или скорость гипотезы?» — ложная дилемма: критичное проверяем, остальное осознанно откладываем и фиксируем.</p>
+  </section>
+  <section class="slide" tabindex="-1">
+<h1>Проверка: WIP, throughput и цикл</h1>
+<p>На доске 12 задач в работе, команда стабильно завершает 4 задачи в неделю. Подставьте числа в формулу Литтла и проверьте, что получится при WIP = 8.</p>
+    <div class="quiz" data-quiz="2">
+      <p class="quiz-question">WIP = 12 задач, throughput = 4 задачи в неделю. Каков средний cycle time по закону Литтла?</p>
+      <label class="quiz-option"><input type="radio" name="quiz-2" value="0"> <span>0,33 недели</span></label>
+      <label class="quiz-option"><input type="radio" name="quiz-2" value="1"> <span>48 недель</span></label>
+      <label class="quiz-option"><input type="radio" name="quiz-2" value="2"> <span>16 недель</span></label>
+      <label class="quiz-option"><input type="radio" name="quiz-2" value="3"> <span>3 недели</span></label>
+      <div class="quiz-actions">
+        <button type="button" class="quiz-check">Проверить</button>
+        <button type="button" class="quiz-reset" hidden>Сбросить</button>
+      </div>
+      <p class="quiz-result" hidden></p>
+    </div>
+  </section>
+  <section class="slide" tabindex="-1">
+<h1>Источники и дата сверки</h1>
+<p>Факты и ссылки сверены 31.12.2026; полный список — в 01_Карта_занятия.md.</p>
+<p>• Scrum Guide 2020 (Schwaber, Sutherland) — scrumguides.org; Agile Manifesto (2001) — agilemanifesto.org.</p>
+<p>• The Kanban Guide, май 2025 (Coleman, Vacanti) — kanbanguides.org; DORA: метрики, отчёты 2024 и 2025, trunk-based development — dora.dev.</p>
+<p>• W. Royce, Managing the Development of Large Software Systems (1970); B. Boehm, A Spiral Model of Software Development and Enhancement (1988), DOI 10.1109/2.59.</p>
+<p>• Extreme Programming Rules (D. Wells, 1999) — extremeprogramming.org; M. Fowler, TestDrivenDevelopment — martinfowler.com.</p>
+<p>• FDA Recognized Consensus Standards: AAMI TIR45:2023, Recognition #13-143 (26.05.2025); IEC 62304:2006+AMD1:2015.</p>
+<p>• Stack Overflow Developer Survey 2025/2026 (раздел AI) — survey.stackoverflow.co.</p>
+<p>В колоде нет непроверенного «до 70% затрат на сопровождение», календаря на обложке и лозунга о водопаде для регулируемых отраслей.</p>
+  </section>
+  <section class="slide" tabindex="-1">
+<h1>Практика: два тренажёра и запись в досье</h1>
+<p>• Флагман (12 минут) — «Контур обратной связи»: /trainers/index.html#/trainer/t02-loop. Собираем процесс под профиль «Режим класса» продукта «Конспект → HTML-презентация»: ритм 1/2/4/8 недель и 7 практик; ограничения — бюджет 22 ч.-д., ни одного критического дефекта в проде, первое доказательство не позже 2-й недели.</p>
+<p>• Короткий режим (6 минут) — «Очередь качества»: /trainers/index.html#/trainer/t02-queue. Выбираем WIP-лимит на 10-дневном прогоне, сравниваем throughput, cycle time и дефекты, затем проходим «ворота DoD» по доказательствам.</p>
+<p>Запись в досье: ID, занятие, дата, версия продукта, требование/риск, метод, результат и условия, ограничение вывода, решение, ссылка на артефакт.</p>
+<p>Домашнее задание: собрать «контур качества» для своего учебного или рабочего проекта или разобрать кейс дрона-доставщика (реальное время, сенсоры, симулятор и полигон, сертификация): риски → практики → когда получаем доказательства → что осталось за кадром. Рубрика: 4 критерия по 0–3 балла, зачёт от 8 баллов.</p>
+<p></p>
+  </section>
+</main>
+<script type="application/json" id="quiz-data">[{"correctIndex":2,"options":["Ошибки нет: V-модель и есть TDD, просто название другое","Ошибка только в переводе: TDD — это V-модель для мобильных приложений","V-модель — модель жизненного цикла, где каждой стадии разработки соответствует стадия верификации и валидации; TDD — практика XP «сначала тест, потом код»","Ошибка в том, что в V-модели тестирование вообще не проектируют заранее"],"explanation":"V-модель связывает стадии разработки с проверками и предполагает раннее проектирование тестов, но не требует писать тест до кода. TDD — инженерная практика XP; в классическом водопаде тестирование — отдельная фаза после разработки."},{"correctIndex":0,"options":["Код прошёл независимое ревью, а критерии приёмки подтверждены отчётом на нужной версии","Код написан аккуратно и выглядит хорошо","Тестировщик сказал, что всё работает","Разработчик уверен в своём результате"],"explanation":"DoD описывает состояние Инкремента через проверяемые доказательства; «аккуратно», «сказал» и «уверен» проверить нельзя. Плохой DoD — «код написан, тесты проходят» без указания, какие тесты и на какой версии."},{"correctIndex":3,"options":["0,33 недели","48 недель","16 недель","3 недели"],"explanation":"Cycle time ≈ WIP / throughput = 12 / 4 = 3 недели. При WIP = 8 и той же пропускной способности цикл сократится до 2 недель; если пропускная способность упадёт, цикл вырастет."}]</script>
+<script>
+(function () {
+  'use strict';
+  var slides = Array.prototype.slice.call(document.querySelectorAll('.slide'));
+  var area = document.getElementById('slide-area');
+  var counter = document.getElementById('counter');
+  var prevBtn = document.getElementById('btn-prev');
+  var nextBtn = document.getElementById('btn-next');
+  var nav = document.getElementById('nav');
+  var current = 0;
+
+  function show(i) {
+    if (slides.length === 0) { return; }
+    current = Math.max(0, Math.min(slides.length - 1, i));
+    slides.forEach(function (s, idx) { s.hidden = idx !== current; });
+    counter.textContent = (current + 1) + ' / ' + slides.length;
+    prevBtn.disabled = current === 0;
+    nextBtn.disabled = current === slides.length - 1;
+    if (area) { area.scrollTop = 0; }
+  }
+
+  prevBtn.addEventListener('click', function () { show(current - 1); slides[current].focus({ preventScroll: true }); });
+  nextBtn.addEventListener('click', function () { show(current + 1); slides[current].focus({ preventScroll: true }); });
+
+  // Стрелки переключают слайды, но не перехватывают ввод в полях, кнопках и квизах.
+  document.addEventListener('keydown', function (e) {
+    if (e.altKey || e.ctrlKey || e.metaKey) { return; }
+    if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') { return; }
+    var t = e.target;
+    if (t && typeof t.closest === 'function' && t.closest('input, textarea, select, button, .quiz')) { return; }
+    e.preventDefault();
+    show(e.key === 'ArrowLeft' ? current - 1 : current + 1);
+  });
+
+  var quizDataEl = document.getElementById('quiz-data');
+  var quizzes = [];
+  if (quizDataEl) {
+    try { quizzes = JSON.parse(quizDataEl.textContent) || []; } catch (err) { quizzes = []; }
+  }
+  quizzes.forEach(function (q, qi) {
+    var root = document.querySelector('[data-quiz="' + qi + '"]');
+    if (!root) { return; }
+    var radios = Array.prototype.slice.call(root.querySelectorAll('input[type="radio"]'));
+    var labels = Array.prototype.slice.call(root.querySelectorAll('.quiz-option'));
+    var checkBtn = root.querySelector('.quiz-check');
+    var resetBtn = root.querySelector('.quiz-reset');
+    var result = root.querySelector('.quiz-result');
+    if (!checkBtn || !resetBtn || !result || radios.length === 0) { return; }
+    checkBtn.addEventListener('click', function () {
+      var chosen = -1;
+      for (var i = 0; i < radios.length; i += 1) { if (radios[i].checked) { chosen = i; break; } }
+      result.className = 'quiz-result';
+      result.hidden = false;
+      if (chosen === -1) {
+        result.classList.add('hint');
+        result.textContent = 'Выберите вариант и нажмите «Проверить».';
+        return;
+      }
+      radios.forEach(function (r) { r.disabled = true; });
+      labels[q.correctIndex].classList.add('is-correct');
+      var ok = chosen === q.correctIndex;
+      if (!ok) { labels[chosen].classList.add('is-wrong'); }
+      result.classList.add(ok ? 'correct' : 'wrong');
+      result.textContent = (ok ? 'Верно. ' : 'Неверно. ') + 'Правильный ответ: ' + q.options[q.correctIndex] + (q.explanation ? ' — ' + q.explanation : '');
+      checkBtn.disabled = true;
+      resetBtn.hidden = false;
+    });
+    resetBtn.addEventListener('click', function () {
+      radios.forEach(function (r) { r.checked = false; r.disabled = false; });
+      labels.forEach(function (l) { l.classList.remove('is-correct'); l.classList.remove('is-wrong'); });
+      result.className = 'quiz-result';
+      result.hidden = true;
+      result.textContent = '';
+      checkBtn.disabled = false;
+      resetBtn.hidden = true;
+    });
+  });
+
+  if (slides.length === 0) {
+    nav.hidden = true;
+    var msg = document.createElement('p');
+    msg.className = 'no-slides';
+    msg.textContent = 'Нет слайдов';
+    if (area) { area.appendChild(msg); }
+  } else {
+    show(0);
+  }
+})();
+</script>
+</body>
+</html>

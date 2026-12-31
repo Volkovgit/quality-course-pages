@@ -1,0 +1,432 @@
+<!DOCTYPE html>
+<html lang="ru" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Занятие 5. Качество требований: верификация и валидация</title>
+<style>
+:root {
+  color-scheme: light;
+  --bg: #f2f4f7; --panel: #ffffff; --text: #1c2430; --muted: #5b6675;
+  --border: #d7dce3; --accent: #2f6fed; --accent-contrast: #ffffff; --code-bg: #eef1f5;
+  --ok-bg: #e6f6e9; --ok-border: #2e9e57; --ok-text: #1d6e3b;
+  --err-bg: #fdeaea; --err-border: #cf4b43; --err-text: #a03a34;
+}
+html[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #12161d; --panel: #1a2029; --text: #e8ecf2; --muted: #9aa5b4;
+  --border: #2b333f; --accent: #5c9bff; --accent-contrast: #0d1420; --code-bg: #232a35;
+  --ok-bg: #17301f; --ok-border: #3ba763; --ok-text: #8fd6a4;
+  --err-bg: #341c1c; --err-border: #c25850; --err-text: #eba9a4;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html, body { height: 100%; }
+body {
+  margin: 0; background: var(--bg); color: var(--text);
+  font: 16px/1.6 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  display: flex; flex-direction: column;
+}
+.topbar {
+  display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
+  padding: 10px 16px; background: var(--panel); border-bottom: 1px solid var(--border);
+}
+.topbar .spacer { flex: 1; }
+.topbar .hint { color: var(--muted); font-size: 0.9em; }
+button {
+  font: inherit; padding: 8px 16px; border-radius: 8px;
+  border: 1px solid var(--border); background: var(--panel); color: var(--text); cursor: pointer;
+}
+button:disabled { opacity: 0.45; cursor: default; }
+button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+input[type="radio"] { accent-color: var(--accent); }
+#counter { color: var(--muted); font-variant-numeric: tabular-nums; }
+#slide-area { flex: 1; overflow: auto; padding: 24px; }
+.slide {
+  max-width: 960px; margin: 0 auto; background: var(--panel);
+  border: 1px solid var(--border); border-radius: 12px; padding: 28px 32px; min-height: 60vh;
+}
+.slide:focus { outline: none; }
+.slide h1 { margin: 0 0 16px; font-size: 1.7em; line-height: 1.3; }
+.slide p { margin: 0 0 12px; white-space: pre-wrap; overflow-wrap: break-word; }
+.slide pre {
+  margin: 0 0 12px; padding: 12px 14px; background: var(--code-bg);
+  border: 1px solid var(--border); border-radius: 8px; overflow: auto;
+}
+.slide pre code {
+  font-family: ui-monospace, SFMono-Regular, Consolas, "Courier New", monospace;
+  font-size: 0.95em; white-space: pre;
+}
+.quiz {
+  border: 1px solid var(--border); border-radius: 10px; background: var(--bg);
+  padding: 14px 16px; margin: 0 0 12px;
+}
+.quiz-question { font-weight: 600; margin: 0 0 8px; }
+.quiz-option {
+  display: flex; align-items: flex-start; gap: 8px;
+  padding: 6px 8px; border-radius: 6px; cursor: pointer;
+}
+.quiz-option.is-correct { background: var(--ok-bg); outline: 1px solid var(--ok-border); }
+.quiz-option.is-wrong { background: var(--err-bg); outline: 1px solid var(--err-border); }
+.quiz-actions { display: flex; gap: 8px; margin-top: 10px; }
+.quiz-result { margin: 10px 0 0; padding: 10px 12px; border-radius: 8px; background: var(--code-bg); }
+.quiz-result.hint { color: var(--muted); }
+.quiz-result.correct { background: var(--ok-bg); border: 1px solid var(--ok-border); color: var(--ok-text); }
+.quiz-result.wrong { background: var(--err-bg); border: 1px solid var(--err-border); color: var(--err-text); }
+.no-slides { text-align: center; color: var(--muted); margin-top: 40px; }
+@media (max-width: 640px) {
+  #slide-area { padding: 12px; }
+  .slide { padding: 18px 16px; border-radius: 10px; min-height: 40vh; }
+  .topbar { padding: 8px 10px; gap: 8px; }
+  .topbar .hint { display: none; }
+  button { padding: 7px 12px; }
+}
+</style>
+</head>
+<body>
+<header class="topbar" id="nav">
+  <button type="button" id="btn-prev">Назад</button>
+  <button type="button" id="btn-next">Далее</button>
+  <span id="counter"></span>
+  <span class="spacer"></span>
+  <span class="hint">Стрелки ← → переключают слайды</span>
+</header>
+<main id="slide-area">
+  <section class="slide" tabindex="-1">
+<h1>Занятие 5. Качество требований: верификация и валидация</h1>
+<p></p>
+<p>Вход: на занятии 4 вы собрали 5 пользовательских историй с критериями приёмки и 3 измеримых NFR. Сегодня проверяем, выдержат ли они ревью, и учимся отличать хорошо оформленное требование от нужного заказчику.</p>
+<p></p>
+<p>После занятия вы сможете:</p>
+<p>• различать свойства одного требования, свойства набора и атрибуты;</p>
+<p>• называть корневой дефект формулировки, набора или атрибута, а не только симптом;</p>
+<p>• выбирать метод верификации или валидации под вопрос;</p>
+<p>• переписывать требование в паспорт с измеримым условием, поведением при ошибке и источником из реестра;</p>
+<p>• оценивать ответ LLM по золотому ключу, а не «на глаз».</p>
+<p></p>
+<p>Курс работает по ISO/IEC/IEEE 29148:2018: редакция действует; 3-е издание (DIS) на 31.12.2026 не опубликовано.</p>
+<p></p>
+  </section>
+  <section class="slide" tabindex="-1">
+<p></p>
+<h1>Вход: сломайте требование из занятия 4</h1>
+<p></p>
+<p>Возьмите одну свою User Story с критерием приёмки Given/When/Then и один NFR из полигона занятия 4 — сейчас мы попробуем их сломать.</p>
+<p></p>
+<p>Учебный пример такого формата: «Как участник курса, я хочу видеть счётчик слайдов, чтобы понимать, где я». Критерий: «Дано: открыт слайд; Когда: я вижу панель; Тогда: счётчик показывает мой прогресс». NFR: «Интерфейс должен быть удобным и быстрым».</p>
+<p></p>
+<p>За 2 минуты в парах найдите по одному дефекту в критерии и в NFR. Вопросы: какое слово допускает два прочтения? какой информации не хватает, чтобы проверить результат? это дефект текста или всего набора? Называйте корень, а не симптом.</p>
+<p></p>
+  </section>
+  <section class="slide" tabindex="-1">
+<p></p>
+<h1>Цена неточных требований: что можно утверждать</h1>
+<p></p>
+<p>Четыре факта с происхождением, а не «вечные истины»:</p>
+<p>• 40–50 % дефектов продукта зарождаются в требованиях — экспертная оценка индустрии (Wiegers, 2001; Firesmith, 2007), а не измерение.</p>
+<p>• Позже исправлять дороже: эвристика Боэма — до ~100× для крупных систем и порядка 5:1 для малых некритичных (Boehm, Basili, 2001); это данные 1970–80-х.</p>
+<p>• CHAOS 1995 (Standish Group): неполные требования — 13,1 % среди причин проблемных проектов; методику критикуют (Eveleens, Verhoef, 2010).</p>
+<p>• CISQ, 2022: плохое качество ПО обходится экономике США не менее чем в $2,41 трлн за год, из них ~$1,52 трлн — технический долг.</p>
+<p></p>
+<p>Вывод: цифры показывают масштаб, но не доказывают экономию в вашем проекте. Дальше — проверяемые признаки и методы.</p>
+<p></p>
+  </section>
+  <section class="slide" tabindex="-1">
+<p></p>
+<h1>Требование и три уровня критериев</h1>
+<p></p>
+<p>Требование по ISO/IEC/IEEE 29148:2018 (3.1.19) — утверждение, которое выражает потребность, связанные с ней ограничения и условия. Формулировка «условие или возможность, необходимая пользователю» — из BABOK; не приписывайте её ISO.</p>
+<p></p>
+<p>Качество требования проверяют на трёх разных уровнях:</p>
+<p>• Свойства одного требования: хорошо ли написана каждая формулировка (9 характеристик, 29148:2018, 5.2.5).</p>
+<p>• Свойства набора требований: хорошо ли спецификация работает целиком (5 характеристик, 5.2.6).</p>
+<p>• Атрибуты: приоритет, источник, обоснование, версия, метод проверки, владелец (5.2.8); это управленческие данные, а не «качество текста».</p>
+<p></p>
+<p>Одна модель на весь курс: 9 + 5 + атрибуты. Анонс, тело и итоги говорят одно и то же.</p>
+<p></p>
+  </section>
+  <section class="slide" tabindex="-1">
+<p></p>
+<h1>Девять свойств одного требования</h1>
+<p></p>
+<p>ISO/IEC/IEEE 29148:2018, 5.2.5; те же C1–C9 в INCOSE GfWR v4 (2023):</p>
+<p>• Necessary — необходимо: без него потребность не закрыть.</p>
+<p>• Appropriate — уместно: верный уровень абстракции, без диктата архитектуры.</p>
+<p>• Unambiguous — однозначно: одно прочтение у всех участников.</p>
+<p>• Complete — полно: хватает условий, границ, ошибок и исключений.</p>
+<p>• Singular — атомарно: одна проверяемая мысль, а не «и», «или», «а также».</p>
+<p>• Feasible — выполнимо в технике, сроке и бюджете.</p>
+<p>• Verifiable — проверяемо: есть метод и критерий приёмки.</p>
+<p>• Correct — корректно: точно выражает потребность и факты.</p>
+<p>• Conforming — соответствует шаблону, стилю и реестру источников.</p>
+<p></p>
+<p>Непротиворечивость и понятность — свойства набора, а не отдельной строки; приоритет — атрибут.</p>
+<p></p>
+  </section>
+  <section class="slide" tabindex="-1">
+<p></p>
+<h1>Пять свойств набора и атрибуты</h1>
+<p></p>
+<p>Набор требований (29148:2018, 5.2.6; INCOSE C10–C15):</p>
+<p>• Complete — покрыты все потребности и ограничения, нет пропусков.</p>
+<p>• Consistent — требования не противоречат друг другу и терминам.</p>
+<p>• Feasible — набор реализуем целиком в ограничениях.</p>
+<p>• Comprehensible — понятен целевой аудитории.</p>
+<p>• Able to be validated — есть способ подтвердить его у заказчика и пользователей.</p>
+<p>INCOSE добавляет шестое свойство набора — Correct.</p>
+<p></p>
+<p>Атрибуты (5.2.8): приоритет (MoSCoW, WSJF), источник из реестра, обоснование, версия, метод проверки. Отсутствие приоритета или источника — не дефект текста, а пробел атрибутов; его фиксируют отдельно и не «лечат» переписыванием формулировки.</p>
+<p></p>
+  </section>
+  <section class="slide" tabindex="-1">
+<p></p>
+<h1>Примеры «до → после» и честная эволюция R-02</h1>
+<p></p>
+<p>Атомарность. До: «При нажатии „Отмена“ изменения сбрасываются, а пользователь возвращается на главную». После: два требования — про сброс изменений и про переход.</p>
+<p></p>
+<p>Однозначность. До: «Отменить заказ может модератор и администратор». После: «Заказ может отменить любой из них — достаточно одного».</p>
+<p></p>
+<p>Проверяемость. До: «На некоторые товары действует скидка 15 %». После: «На товары категории „Электроника“ действует скидка 15 %».</p>
+<p></p>
+<p>Эволюция R-02. Было: «Система должна быстро и удобно показывать предпросмотр». Шаг 1: «…не дольше 1,5 с». Осталось: нет условий (размер конспекта, p95), нет поведения при ошибке, «удобно» потеряно, число — предложение.</p>
+<p></p>
+<p>Финал: «В локальном режиме при конспекте до 100 слайдов p95 времени до готового предпросмотра — не более 1,5 с (подтвердить у заказчика). При ошибке сборки показывается сообщение с номером строки, прошлый предпросмотр сохраняется». Осталось: два атомарных требования в одном, нет атрибутов, нужен вопрос заказчику об удобстве.</p>
+<p></p>
+  </section>
+  <section class="slide" tabindex="-1">
+<p></p>
+<h1>Дефекты набора: их видно только целиком</h1>
+<p></p>
+<p>• Пропуск: не описан важный случай или роль; страница с пропуском выглядит законченной. Приёмы: «что если…?», матрица CRUD, «5 почему».</p>
+<p>• Конфликт: два требования не могут выполняться одновременно. В движке курсов: «автосохранение каждые 5 секунд» против «сохранение только по кнопке» — оба проверяемы, но несовместимы.</p>
+<p>• Дублирование: правило о разделителе слайдов записано трижды, а третья копия говорит «три или более дефиса» — это дублирование и конфликт; верное правило: строка ровно «---».</p>
+<p>• «Зомби»: отменённое, но не удалённое требование. Экспорт в EPUB отменён в журнале изменений, но строка осталась — её удаляют, а не переписывают.</p>
+<p>• Смешение уровней и диктат реализации: «хранить черновик в localStorage, чтобы ничего не терялось» — это решение, а не потребность; не сказано и о поведении при повреждённых данных.</p>
+<p></p>
+  </section>
+  <section class="slide" tabindex="-1">
+<p></p>
+<h1>Проверьте себя: корневой дефект</h1>
+<p></p>
+<p>В учебной спецификации API два раздела противоречат друг другу: «при отсутствии черновика GET /api/draft возвращает HTTP 200 с ok:false» и «отсутствующий черновик возвращает HTTP 404». Каждое требование по отдельности проверяемо.</p>
+<p></p>
+    <div class="quiz" data-quiz="0">
+      <p class="quiz-question">Какой корневой дефект у этой пары?</p>
+      <label class="quiz-option"><input type="radio" name="quiz-0" value="0"> <span>Неоднозначность формулировки: слово «отсутствует» можно понять двояко</span></label>
+      <label class="quiz-option"><input type="radio" name="quiz-0" value="1"> <span>Неполнота: не указано тело ответа</span></label>
+      <label class="quiz-option"><input type="radio" name="quiz-0" value="2"> <span>Конфликт в наборе: два требования задают разные коды для одного случая</span></label>
+      <label class="quiz-option"><input type="radio" name="quiz-0" value="3"> <span>Смешение уровней: назван HTTP вместо потребности</span></label>
+      <div class="quiz-actions">
+        <button type="button" class="quiz-check">Проверить</button>
+        <button type="button" class="quiz-reset" hidden>Сбросить</button>
+      </div>
+      <p class="quiz-result" hidden></p>
+    </div>
+
+  </section>
+  <section class="slide" tabindex="-1">
+<p></p>
+<h1>Верификация и валидация: два разных вопроса</h1>
+<p></p>
+<p>Это два вопроса к требованиям, а не этапы «до и после»:</p>
+<p>• Верификация — «хорошо ли оформлено?» Подтверждение экспертизой, что требования по отдельности и как набор well-formed. Методы: ревью, инспекция, чек-лист.</p>
+<p>• Валидация — «нужно ли это заказчику и пользователям?» Подтверждение, что требования определяют нужную систему, как её задумали стейкхолдеры. Методы: прототипы, сценарии и прецеденты, вопросы заказчику, пилот.</p>
+<p></p>
+<p>Валидация требований не требует кода и не «всегда связана с кодом»; отладка не метод проверки требований. Валидация не «идёт после» верификации: ревью — самое частое средство и того, и другого (29148:2018, 6.3.3.7).</p>
+<p></p>
+<p>Для продукта отдельная пара: верификация — «система построена правильно» (inspection, analysis, demonstration, test; 6.5.2.2), валидация — «построена нужная система». Не смешивайте уровни.</p>
+<p></p>
+  </section>
+  <section class="slide" tabindex="-1">
+<p></p>
+<h1>Методы: инспекция, прототип, сценарий, чек-лист</h1>
+<p></p>
+<p>Три уровня формальности ревью: проходка (автор ведёт коллег), техническое ревью (подготовленные эксперты), формальная инспекция (процесс, роли, метрики, контроль закрытия).</p>
+<p></p>
+<p>Инспекция по Фейгану: 6 шагов — планирование, обзорное знакомство, индивидуальная подготовка, совещание, доработка, контроль закрытия. Роли: модератор, автор, читатель, протоколист, инспекторы. Правило: критикуем документ, а не автора; дефект-лог с серьёзностью blocker / major / minor.</p>
+<p></p>
+<p>Валидация без кода: лестница прототипов — бумага → макет → PoC → пилот. Ловушки: анкеринг, «прототип как обещание», ложная точность.</p>
+<p></p>
+<p>Анализ прецедентов: сценарий «актёр → цель → шаги → исключения» ловит пропущенные ветки.</p>
+<p></p>
+<p>Чек-лист — не список «на всё», а 12–15 вопросов под риск: каждое «нет» превращается в замечание с серьёзностью и владельцем.</p>
+<p></p>
+  </section>
+  <section class="slide" tabindex="-1">
+<p></p>
+<h1>Проверьте себя: метод и вопрос</h1>
+<p></p>
+<p>В формулировке «SMS за 24 часа до приёма» уже есть срок, канал и условие отправки — как текст она оформлена. А нужно ли это пользователям — отдельный вопрос.</p>
+<p></p>
+    <div class="quiz" data-quiz="1">
+      <p class="quiz-question">Что из перечисленного — валидация требования об SMS-напоминании?</p>
+      <label class="quiz-option"><input type="radio" name="quiz-1" value="0"> <span>Спросить заказчика и врача, снижает ли SMS за 24 часа неявки</span></label>
+      <label class="quiz-option"><input type="radio" name="quiz-1" value="1"> <span>Проверить по чек-листу, что в тексте есть срок, канал и условие</span></label>
+      <label class="quiz-option"><input type="radio" name="quiz-1" value="2"> <span>Найти в тексте два прочтения слова «заранее» и разобрать их</span></label>
+      <label class="quiz-option"><input type="radio" name="quiz-1" value="3"> <span>Провести ревью шаблона: требование записано по образцу</span></label>
+      <div class="quiz-actions">
+        <button type="button" class="quiz-check">Проверить</button>
+        <button type="button" class="quiz-reset" hidden>Сбросить</button>
+      </div>
+      <p class="quiz-result" hidden></p>
+    </div>
+
+  </section>
+  <section class="slide" tabindex="-1">
+<p></p>
+<h1>AI-проверка требований: гипотезы, не оракул</h1>
+<p></p>
+<p>LLM — генератор гипотез: находит слабые слова, предлагает вопросы и черновики. Но она не оракул: пропускает конфликты с бизнес-контекстом и выдумывает правила, числа и источники.</p>
+<p></p>
+<p>Мини-протокол: 3 требования и золотой ключ; зафиксируйте модель, дату, промпт; 2 прогона; отметьте TP (нашёл), FN (пропустил), FP (выдумал дефект, число, правило, источник); сверьте формулировку с чек-листом и реестром; отметьте расхождения прогонов.</p>
+<p></p>
+<p>Промпт: проверь 9 свойств формулировки, 5 свойств набора и атрибуты; предлагай формулировку только из данных реестра; чего не хватает — вынеси в вопросы заказчику.</p>
+<p></p>
+    <div class="quiz" data-quiz="2">
+      <p class="quiz-question">Как честно оценить ответ LLM о дефектах требования?</p>
+      <label class="quiz-option"><input type="radio" name="quiz-2" value="0"> <span>Принять ответ, если модель уверенно назвала дефект</span></label>
+      <label class="quiz-option"><input type="radio" name="quiz-2" value="1"> <span>Сверить ответ с золотым ключом: TP, FN и FP за два прогона</span></label>
+      <label class="quiz-option"><input type="radio" name="quiz-2" value="2"> <span>Сравнить с мнением преподавателя без заранее заданного ключа</span></label>
+      <label class="quiz-option"><input type="radio" name="quiz-2" value="3"> <span>Попросить модель проверить саму себя ещё раз</span></label>
+      <div class="quiz-actions">
+        <button type="button" class="quiz-check">Проверить</button>
+        <button type="button" class="quiz-reset" hidden>Сбросить</button>
+      </div>
+      <p class="quiz-result" hidden></p>
+    </div>
+
+  </section>
+  <section class="slide" tabindex="-1">
+<p></p>
+<h1>Практика: девять требований движка курсов v0.9</h1>
+<p></p>
+<p>Спецификация v0.9 — учебная, на фактах README и TESTS движка курсов (сверка 31.12.2026). Формат: разделитель слайдов — строка ровно «---»; блок quiz — JSON (question, options≥2, correctIndex, explanation); запрос больше 5 МиБ → HTTP 413; один черновик, без истории и доступа.</p>
+<p></p>
+<p>R-01. PUT /api/draft больше 5 МиБ → HTTP 413, сохранённый черновик не изменяется. Атрибуты не заданы.</p>
+<p>R-02. Система должна быстро и удобно показывать предпросмотр.</p>
+<p>R-03. Администратор может смотреть и восстанавливать черновики других пользователей за 30 дней.</p>
+<p>R-04. Черновик сохраняется автоматически каждые 5 секунд.</p>
+<p>R-05. Черновик сохраняется только по кнопке «Сохранить черновик»; автосохранения нет.</p>
+<p>R-06. В трёх разделах: слайд отделяется строкой «---»; документ делится по «---»; слайд отделяется тремя и более дефисами.</p>
+<p>R-07. Экспорт в EPUB 2.0.1 (отменён CR-04, строка осталась).</p>
+<p>R-08. Черновик хранится в localStorage, чтобы ничего не терялось.</p>
+<p>R-09. PUT /api/draft не по схеме {text: строка, theme: light|dark} → HTTP 400, data/draft.json не меняется. Источник: server.js; приоритет Must; метод: test.</p>
+<p></p>
+  </section>
+  <section class="slide" tabindex="-1">
+<p></p>
+<h1>Паспорт требования: шаблон, образец, рубрика</h1>
+<p></p>
+<p>Шаблон паспорта: ID; приоритет (MoSCoW); источник из реестра (SRC-1 цель релиза, SRC-2 README, SRC-3 TESTS, SRC-4 server.js, SRC-5 builder.js, SRC-6 CR-04); триггер/условие; «Система должна…»; измеримое ограничение (число, единица, условие или процентиль); поведение при ошибке; метод (inspection / analysis / demonstration / test); вопрос на валидацию.</p>
+<p></p>
+<p>Образец для R-02 (числа — учебное предложение, не факт): R-02a «В локальном режиме при конспекте до 100 слайдов p95 времени от команды „Предпросмотр“ до готового HTML — не более 1,5 с (подтвердить у заказчика)». R-02b «При ошибке сборки интерфейс показывает сообщение с номером строки и сохраняет предыдущий предпросмотр».</p>
+<p></p>
+<p>Рубрика паспорта, 5 критериев × 0–2: атомарность и границы; измеримость; поведение при ошибке; источник из реестра и приоритет; метод проверки и вопрос на валидацию. Автомат проверяет форму, смысл — человек по рубрике.</p>
+<p></p>
+  </section>
+  <section class="slide" tabindex="-1">
+<p></p>
+<h1>Финал: практика и тренажёры</h1>
+<p></p>
+<p>Практика (12 мин, индивидуально или в парах): пройдите t05-reviewer «Ревизор спецификации: движок курсов» — 9 карточек, паспорт R-02, методы и вопрос заказчику. Короткий режим (6 мин): t05-traffic-light «Светофор ревьюера: 8 карточек». Ссылки: /trainers/index.html#/trainer/t05-reviewer и /trainers/index.html#/trainer/t05-traffic-light.</p>
+<p></p>
+<p>Критерии готовности: верный уровень и корень у 7 из 9 карточек; нет ложных флагов на R-01 и R-09; паспорт R-02 — не меньше 8 из 10 баллов по рубрике; верный метод для 3 из 4 случаев; сформулирован вопрос на валидацию.</p>
+<p></p>
+<p>Досье: сохраните запись (тип requirement, provenance own, ограничение вывода — что именно не проверялось).</p>
+<p></p>
+<p>Домашнее задание к занятию 6: возьмите 5 своих User Story и 3 NFR из полигона занятия 4; составьте чек-лист из 12–15 вопросов; найдите и классифицируйте не менее 5 дефектов (формулировка, набор, атрибут); перепишите 2 требования в паспорта с источником из реестра и вопросом заказчику.</p>
+<p></p>
+  </section>
+</main>
+<script type="application/json" id="quiz-data">[{"correctIndex":2,"options":["Неоднозначность формулировки: слово «отсутствует» можно понять двояко","Неполнота: не указано тело ответа","Конфликт в наборе: два требования задают разные коды для одного случая","Смешение уровней: назван HTTP вместо потребности"],"explanation":"Оба требования по отдельности проверяемы, но противоречат друг другу — это дефект набора. «Нет теста» или «неполнота» здесь были бы симптомами или другой осью."},{"correctIndex":0,"options":["Спросить заказчика и врача, снижает ли SMS за 24 часа неявки","Проверить по чек-листу, что в тексте есть срок, канал и условие","Найти в тексте два прочтения слова «заранее» и разобрать их","Провести ревью шаблона: требование записано по образцу"],"explanation":"Верификация отвечает, хорошо ли оформлено требование; валидация — нужно ли оно заказчику и пользователям. Варианты 1–3 — верификация."},{"correctIndex":1,"options":["Принять ответ, если модель уверенно назвала дефект","Сверить ответ с золотым ключом: TP, FN и FP за два прогона","Сравнить с мнением преподавателя без заранее заданного ключа","Попросить модель проверить саму себя ещё раз"],"explanation":"Оракул — золотой ключ и данные реестра, а не уверенность модели и не самопроверка. Два прогона нужны, чтобы увидеть недетерминизм."}]</script>
+<script>
+(function () {
+  'use strict';
+  var slides = Array.prototype.slice.call(document.querySelectorAll('.slide'));
+  var area = document.getElementById('slide-area');
+  var counter = document.getElementById('counter');
+  var prevBtn = document.getElementById('btn-prev');
+  var nextBtn = document.getElementById('btn-next');
+  var nav = document.getElementById('nav');
+  var current = 0;
+
+  function show(i) {
+    if (slides.length === 0) { return; }
+    current = Math.max(0, Math.min(slides.length - 1, i));
+    slides.forEach(function (s, idx) { s.hidden = idx !== current; });
+    counter.textContent = (current + 1) + ' / ' + slides.length;
+    prevBtn.disabled = current === 0;
+    nextBtn.disabled = current === slides.length - 1;
+    if (area) { area.scrollTop = 0; }
+  }
+
+  prevBtn.addEventListener('click', function () { show(current - 1); slides[current].focus({ preventScroll: true }); });
+  nextBtn.addEventListener('click', function () { show(current + 1); slides[current].focus({ preventScroll: true }); });
+
+  // Стрелки переключают слайды, но не перехватывают ввод в полях, кнопках и квизах.
+  document.addEventListener('keydown', function (e) {
+    if (e.altKey || e.ctrlKey || e.metaKey) { return; }
+    if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') { return; }
+    var t = e.target;
+    if (t && typeof t.closest === 'function' && t.closest('input, textarea, select, button, .quiz')) { return; }
+    e.preventDefault();
+    show(e.key === 'ArrowLeft' ? current - 1 : current + 1);
+  });
+
+  var quizDataEl = document.getElementById('quiz-data');
+  var quizzes = [];
+  if (quizDataEl) {
+    try { quizzes = JSON.parse(quizDataEl.textContent) || []; } catch (err) { quizzes = []; }
+  }
+  quizzes.forEach(function (q, qi) {
+    var root = document.querySelector('[data-quiz="' + qi + '"]');
+    if (!root) { return; }
+    var radios = Array.prototype.slice.call(root.querySelectorAll('input[type="radio"]'));
+    var labels = Array.prototype.slice.call(root.querySelectorAll('.quiz-option'));
+    var checkBtn = root.querySelector('.quiz-check');
+    var resetBtn = root.querySelector('.quiz-reset');
+    var result = root.querySelector('.quiz-result');
+    if (!checkBtn || !resetBtn || !result || radios.length === 0) { return; }
+    checkBtn.addEventListener('click', function () {
+      var chosen = -1;
+      for (var i = 0; i < radios.length; i += 1) { if (radios[i].checked) { chosen = i; break; } }
+      result.className = 'quiz-result';
+      result.hidden = false;
+      if (chosen === -1) {
+        result.classList.add('hint');
+        result.textContent = 'Выберите вариант и нажмите «Проверить».';
+        return;
+      }
+      radios.forEach(function (r) { r.disabled = true; });
+      labels[q.correctIndex].classList.add('is-correct');
+      var ok = chosen === q.correctIndex;
+      if (!ok) { labels[chosen].classList.add('is-wrong'); }
+      result.classList.add(ok ? 'correct' : 'wrong');
+      result.textContent = (ok ? 'Верно. ' : 'Неверно. ') + 'Правильный ответ: ' + q.options[q.correctIndex] + (q.explanation ? ' — ' + q.explanation : '');
+      checkBtn.disabled = true;
+      resetBtn.hidden = false;
+    });
+    resetBtn.addEventListener('click', function () {
+      radios.forEach(function (r) { r.checked = false; r.disabled = false; });
+      labels.forEach(function (l) { l.classList.remove('is-correct'); l.classList.remove('is-wrong'); });
+      result.className = 'quiz-result';
+      result.hidden = true;
+      result.textContent = '';
+      checkBtn.disabled = false;
+      resetBtn.hidden = true;
+    });
+  });
+
+  if (slides.length === 0) {
+    nav.hidden = true;
+    var msg = document.createElement('p');
+    msg.className = 'no-slides';
+    msg.textContent = 'Нет слайдов';
+    if (area) { area.appendChild(msg); }
+  } else {
+    show(0);
+  }
+})();
+</script>
+</body>
+</html>

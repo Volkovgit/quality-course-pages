@@ -1,0 +1,179 @@
+{
+  "schema": "quality-dossier/1.0",
+  "course": "quality-of-software",
+  "product": {
+    "id": "konspekt-app",
+    "name": "Конспект → HTML-презентация",
+    "version": "commit d0c0212 (ветка al.volkov/opah)",
+    "environment": "local-server"
+  },
+  "owner": {
+    "alias": "student-01"
+  },
+  "updatedAt": "2027-03-19T19:42:00.000Z",
+  "entries": [
+    {
+      "id": "L01-001",
+      "lesson": 1,
+      "createdAt": "2027-01-15T18:10:00.000Z",
+      "type": "quality_assessment",
+      "requirementOrRisk": {
+        "text": "Оценка «Конспекта» по ISO/IEC 25010:2023: взаимодействие, гибкость и защищённость подтверждены уликами, по трём характеристикам данных нет",
+        "refs": [
+          "ISO/IEC 25010:2023",
+          "t01-evidence"
+        ]
+      },
+      "method": "evidence-triage",
+      "expected": "12 улик разложены по 9 характеристикам, для пробелов выбран вердикт «недостаточно данных», названы 3 блокирующих пробела",
+      "observed": "10 улик классифицированы, 2 оставлены как «недостаточно данных»; пробелы: нагрузка, доступность с клавиатуры, сохранность данных при сбое",
+      "conditions": {
+        "version": "commit d0c0212",
+        "env": "local-server, http://127.0.0.1:3000/trainers/",
+        "inputs": "набор улик A тренажёра t01-evidence",
+        "window": "15.01.2027, 18:00–18:10"
+      },
+      "status": "passed",
+      "limitation": "Оценены только 12 предъявленных улик; нагрузка, доступность и LLM-функция не проверялись.",
+      "decision": "no_decision",
+      "evidenceRefs": [
+        {
+          "kind": "trainer-run",
+          "ref": "att-example-001"
+        }
+      ],
+      "links": [],
+      "provenance": "own",
+      "trainerId": "t01-evidence",
+      "attemptId": "att-example-001"
+    },
+    {
+      "id": "L09-001",
+      "lesson": 9,
+      "createdAt": "2027-02-19T18:25:00.000Z",
+      "type": "test_idea",
+      "requirementOrRisk": {
+        "text": "R3: переводы строк LF и CRLF дают одинаковый результат, пустой документ возвращает пустую строку",
+        "refs": [
+          "R3",
+          "t09-test-sandbox"
+        ]
+      },
+      "method": "test-design: equivalence + boundary",
+      "expected": "Две проверки: пустой документ \"\" и документ с CRLF; обе выполняются на версии commit d0c0212 и дают результат по R3",
+      "observed": "Проверки сформулированы и внесены в набор; прогон ещё не выполнялся, статус planned",
+      "conditions": {
+        "version": "commit d0c0212",
+        "env": "local-server; тренажёр t09-test-sandbox, модель исполнения",
+        "inputs": "inputs: \"\" ; \"# T\\r\\nA\"",
+        "window": "19.02.2027"
+      },
+      "status": "planned",
+      "limitation": "Проверки только запланированы: без прогона на версии статус passed для них запрещён.",
+      "decision": "no_decision",
+      "evidenceRefs": [
+        {
+          "kind": "trainer-run",
+          "ref": "att-example-002"
+        }
+      ],
+      "links": [
+        "L01-001"
+      ],
+      "provenance": "own",
+      "trainerId": "t09-test-sandbox",
+      "attemptId": "att-example-002"
+    },
+    {
+      "id": "L14-001",
+      "lesson": 14,
+      "createdAt": "2027-03-19T19:35:00.000Z",
+      "type": "release_decision",
+      "requirementOrRisk": {
+        "text": "Допуск версии 2.3 к канарейке 10% после блокирующего условия по миграции данных; порог остановки — доля 5xx на 2.3 не выше 1%",
+        "refs": [
+          "t14-release-council",
+          "L01-001",
+          "L09-001"
+        ]
+      },
+      "method": "release-council: evidence review",
+      "expected": "Решение hold до проверки миграции и восстановления; затем канарейка 10% с порогом 5xx 1% и планом восстановления данных",
+      "observed": "Вердикт раунда 1 — hold; условия C1–C4 выбраны; в первом окне канарейки 10% доля 5xx на 2.3 1,33% ≥ 1% — расширение запрещено, доля сохранена; в расширенном окне 3,9% ≥ 1% — новые запросы 2.3 переведены на 0% флагом, данные восстановлены по журналу",
+      "conditions": {
+        "version": "2.3 (учебная модель движка курсов), канарейка 10%",
+        "env": "local-server + учебная модель релиза; не живой замер продакшена",
+        "inputs": "пакет t14-release-council, раунды 1–3",
+        "window": "19.03.2027"
+      },
+      "status": "passed",
+      "limitation": "Это учебное решение по модельному пакету данных, а не замер реальной версии 2.3; реальные SLO и нагрузка не измерялись.",
+      "decision": "limited",
+      "evidenceRefs": [
+        {
+          "kind": "trainer-run",
+          "ref": "att-example-003"
+        },
+        {
+          "kind": "dossier-entry",
+          "ref": "L01-001"
+        },
+        {
+          "kind": "dossier-entry",
+          "ref": "L09-001"
+        }
+      ],
+      "links": [
+        "L01-001",
+        "L09-001"
+      ],
+      "provenance": "own",
+      "trainerId": "t14-release-council",
+      "attemptId": "att-example-003"
+    }
+  ],
+  "attempts": [
+    {
+      "id": "att-example-001",
+      "trainerId": "t01-evidence",
+      "lesson": 1,
+      "kind": "flagship",
+      "at": "2027-01-15T18:09:20.000Z",
+      "durationSec": 540,
+      "hintsUsed": 1,
+      "summary": "10 из 12 улик классифицированы, 6/6 проверок по характеристикам, 3 пробела названы",
+      "autoChecks": {
+        "passed": 10,
+        "total": 12
+      }
+    },
+    {
+      "id": "att-example-002",
+      "trainerId": "t09-test-sandbox",
+      "lesson": 9,
+      "kind": "flagship",
+      "at": "2027-02-19T18:23:40.000Z",
+      "durationSec": 660,
+      "hintsUsed": 0,
+      "summary": "Набор из 6 проверок выбран в бюджете 20 минут; ожидания зафиксированы до прогона",
+      "autoChecks": {
+        "passed": 5,
+        "total": 6
+      }
+    },
+    {
+      "id": "att-example-003",
+      "trainerId": "t14-release-council",
+      "lesson": 14,
+      "kind": "flagship",
+      "at": "2027-03-19T19:32:10.000Z",
+      "durationSec": 710,
+      "hintsUsed": 1,
+      "summary": "Раунд 1: hold и условия C1–C4; раунд 2: первое окно 1,33% — остаться на 10%; раунд 3: расширенное окно 3,9% — остановить; раунд 4: восстановление данных по журналу",
+      "autoChecks": {
+        "passed": 11,
+        "total": 14
+      }
+    }
+  ]
+}
